@@ -141,7 +141,11 @@ func (r *ConversationRepository) GetByID(id uint) (*model.Conversation, error) {
 func (r *ConversationRepository) ListByUser(userID uint, page, pageSize int) ([]model.Conversation, int64, error) {
 	var conversations []model.Conversation
 	var total int64
-	query := r.db.Model(&model.Conversation{}).Where("user1_id = ? OR user2_id = ?", userID, userID)
+	// 仅列出当前用户尚未软删的会话（对方软删不影响本侧）
+	query := r.db.Model(&model.Conversation{}).Where(
+		"(user1_id = ? AND user1_deleted_at IS NULL) OR (user2_id = ? AND user2_deleted_at IS NULL)",
+		userID, userID,
+	)
 
 	if err := query.Count(&total).Error; err != nil {
 		return nil, 0, err
@@ -171,8 +175,31 @@ func (r *ConversationRepository) ResetUnread(id uint) error {
 	return r.db.Model(&model.Conversation{}).Where("id = ?", id).UpdateColumn("unread_count", 0).Error
 }
 
+// Delete 按用户软删会话：只标记当前用户侧，不物理删除行，避免级联清空对方消息（M9-03）。
 func (r *ConversationRepository) Delete(id, userID uint) error {
-	return r.db.Where("id = ? AND (user1_id = ? OR user2_id = ?)", id, userID, userID).Delete(&model.Conversation{}).Error
+	var conv model.Conversation
+	if err := r.db.First(&conv, id).Error; err != nil {
+		return err
+	}
+	now := time.Now()
+	updates := map[string]interface{}{}
+	switch userID {
+	case conv.User1ID:
+		updates["user1_deleted_at"] = now
+	case conv.User2ID:
+		updates["user2_deleted_at"] = now
+	default:
+		return gorm.ErrRecordNotFound
+	}
+	return r.db.Model(&model.Conversation{}).Where("id = ?", id).Updates(updates).Error
+}
+
+// ClearDeletedMarks 新消息到达时恢复双方可见（删会话后对方再发可重新出现在列表）。
+func (r *ConversationRepository) ClearDeletedMarks(id uint) error {
+	return r.db.Model(&model.Conversation{}).Where("id = ?", id).Updates(map[string]interface{}{
+		"user1_deleted_at": nil,
+		"user2_deleted_at": nil,
+	}).Error
 }
 
 type MessageRepository struct {

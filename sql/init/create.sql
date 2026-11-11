@@ -459,6 +459,8 @@ CREATE TABLE IF NOT EXISTS conversations (
     last_message VARCHAR(200) COMMENT '最后消息内容',
     last_message_time DATETIME COMMENT '最后消息时间',
     unread_count INT DEFAULT 0 COMMENT '未读消息数',
+    user1_deleted_at DATETIME NULL COMMENT '用户1侧软删时间（M9 按用户隔离）',
+    user2_deleted_at DATETIME NULL COMMENT '用户2侧软删时间（M9 按用户隔离）',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     INDEX idx_conversations_user1_id (user1_id),

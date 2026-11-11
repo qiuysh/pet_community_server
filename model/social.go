@@ -23,8 +23,11 @@ type Conversation struct {
 	LastMessage     string     `gorm:"size:200" json:"lastMessage"`
 	LastMessageTime *time.Time `json:"lastMessageTime"`
 	UnreadCount     int        `gorm:"default:0" json:"unreadCount"`
-	CreatedAt       time.Time  `gorm:"autoCreateTime" json:"createdAt"`
-	UpdatedAt       time.Time  `gorm:"autoUpdateTime" json:"updatedAt"`
+	// User1DeletedAt / User2DeletedAt：按用户软删（M9-03），避免物理删会话级联对方消息
+	User1DeletedAt *time.Time `json:"user1DeletedAt,omitempty"`
+	User2DeletedAt *time.Time `json:"user2DeletedAt,omitempty"`
+	CreatedAt      time.Time  `gorm:"autoCreateTime" json:"createdAt"`
+	UpdatedAt      time.Time  `gorm:"autoUpdateTime" json:"updatedAt"`
 }
 
 func (Conversation) TableName() string {

@@ -28,7 +28,9 @@ type ActivityInfo struct {
 type ActivityCreateRequest struct {
 	Title           string `json:"title" binding:"required,max=100"`
 	Description     string `json:"description" binding:"required,max=500"`
-	Type            string `json:"type" binding:"required,oneof=voting contest collection"`
+	// 与 DB/seed/签到门闸一致：online_vote|online_collect|offline_meet|adopt
+	// 兼容历史创建值：voting|contest|collection
+	Type string `json:"type" binding:"required,oneof=online_vote online_collect offline_meet adopt voting contest collection"`
 	Cover           string `json:"cover" binding:"omitempty,max=255"`
 	StartTime       string `json:"startTime" binding:"required"`
 	EndTime         string `json:"endTime" binding:"required"`

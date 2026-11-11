@@ -256,6 +256,10 @@ func (s *MessageService) SendMessageWithMedia(fromID, toID uint, content string,
 	if err := s.conversationRepo.UpdateLastMessage(conversation.ID, message.ID, preview, &now); err != nil {
 		return nil, err
 	}
+	// 任一方曾软删会话时，新消息应让双方重新可见
+	if err := s.conversationRepo.ClearDeletedMarks(conversation.ID); err != nil {
+		return nil, err
+	}
 
 	if err := s.conversationRepo.IncrementUnread(conversation.ID); err != nil {
 		return nil, err
@@ -293,6 +297,10 @@ func (s *MessageService) EnsureConversationMember(conversationID, userID uint) e
 	}
 	if conv.User1ID != userID && conv.User2ID != userID {
 		return errors.New("无权访问该会话")
+	}
+	if (conv.User1ID == userID && conv.User1DeletedAt != nil) ||
+		(conv.User2ID == userID && conv.User2DeletedAt != nil) {
+		return errors.New("会话不存在")
 	}
 	return nil
 }
