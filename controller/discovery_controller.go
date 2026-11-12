@@ -92,7 +92,11 @@ func (c *DiscoveryController) GetHotKeywords(ctx *gin.Context) {
 func (c *DiscoveryController) GetRecommendPosts(ctx *gin.Context) {
 	userID := ctx.GetUint("user_id")
 	pageStr := ctx.DefaultQuery("page", "1")
-	pageSizeStr := ctx.DefaultQuery("page_size", "20")
+	// 兼容 pageSize（前端封装）与 page_size（历史/文档口径）
+	pageSizeStr := firstNonEmpty(ctx.DefaultQuery("pageSize", ""), ctx.DefaultQuery("page_size", "20"))
+	if pageSizeStr == "" {
+		pageSizeStr = "20"
+	}
 	postType := ctx.Query("type")
 
 	page, _ := strconv.Atoi(pageStr)

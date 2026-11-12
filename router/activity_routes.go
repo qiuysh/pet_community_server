@@ -38,8 +38,9 @@ func SetupActivityRoutes(r *gin.RouterGroup, activityController *controller.Acti
 		adminActivities.GET("/:id/review", activityController.GetReview)
 	}
 
-	// 活动公开路由
+	// 活动公开路由（可选登录：回填 isRegistered / 星评 myRating）
 	activities := r.Group("/activities")
+	activities.Use(middleware.OptionalUserAuthMiddleware())
 	{
 		activities.GET("", activityController.ListActivities)
 		activities.GET("/:id", activityController.GetActivity)
@@ -51,6 +52,8 @@ func SetupActivityRoutes(r *gin.RouterGroup, activityController *controller.Acti
 		activities.GET("/:id/album", activityController.ListPhotos)
 		// 活动回顾公开路由
 		activities.GET("/:id/review", activityController.GetReview)
+		// 星评公开列表
+		activities.GET("/:id/ratings", activityController.ListRatings)
 
 		// 需要用户认证的路由
 		auth := activities.Group("")
@@ -73,6 +76,9 @@ func SetupActivityRoutes(r *gin.RouterGroup, activityController *controller.Acti
 			// 相册认证路由
 			auth.POST("/:id/album/photos", activityController.UploadPhoto)
 			auth.DELETE("/:id/album/photos/:photoId", activityController.DeletePhoto)
+			// 星评（报名用户，活动结束后）
+			auth.POST("/:id/ratings", activityController.UpsertRating)
+			auth.DELETE("/:id/ratings", activityController.DeleteRating)
 		}
 	}
 }

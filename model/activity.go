@@ -11,6 +11,8 @@ type Activity struct {
 	Description     string    `gorm:"size:500;not null" json:"description"`
 	Type            string    `gorm:"size:20;not null;index" json:"type"`
 	Cover           string    `gorm:"size:255" json:"cover"`
+	// Banner 活动详情顶部横幅；空则前端回落到 Cover（R12）
+	Banner          string    `gorm:"size:255" json:"banner"`
 	Status          int       `gorm:"default:0;index" json:"status"`
 	StartTime       time.Time `gorm:"not null;index" json:"startTime"`
 	EndTime         time.Time `gorm:"not null;index" json:"endTime"`
@@ -132,4 +134,19 @@ type ActivityReview struct {
 
 func (ActivityReview) TableName() string {
 	return "activity_reviews"
+}
+
+// ActivityRating 活动星评（R12）；与 activity_reviews 官方回顾分离。
+type ActivityRating struct {
+	ID         uint      `gorm:"primaryKey" json:"id"`
+	ActivityID uint      `gorm:"not null;uniqueIndex:uk_activity_ratings_activity_user" json:"activityId"`
+	UserID     uint      `gorm:"not null;uniqueIndex:uk_activity_ratings_activity_user" json:"userId"`
+	Score      int       `gorm:"not null" json:"score"` // 1~5
+	Comment    string    `gorm:"size:200" json:"comment"`
+	CreatedAt  time.Time `gorm:"autoCreateTime" json:"createdAt"`
+	UpdatedAt  time.Time `gorm:"autoUpdateTime" json:"updatedAt"`
+}
+
+func (ActivityRating) TableName() string {
+	return "activity_ratings"
 }

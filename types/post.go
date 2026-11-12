@@ -1,5 +1,25 @@
 package types
 
+import "fmt"
+
+// NormalizePostCoordinates 校验并规范化动态定位坐标（R14）。
+// 允许双空；禁止只填一侧；范围 lat∈[-90,90] lng∈[-180,180]。
+func NormalizePostCoordinates(lat, lng *float64) error {
+	if lat == nil && lng == nil {
+		return nil
+	}
+	if lat == nil || lng == nil {
+		return fmt.Errorf("经纬度需同时提供")
+	}
+	if *lat < -90 || *lat > 90 {
+		return fmt.Errorf("纬度超出范围")
+	}
+	if *lng < -180 || *lng > 180 {
+		return fmt.Errorf("经度超出范围")
+	}
+	return nil
+}
+
 type PostInfo struct {
 	ID             uint        `json:"id"`
 	UserID         uint        `json:"userId"`
@@ -13,6 +33,8 @@ type PostInfo struct {
 	Topics         []TopicInfo `json:"topics,omitempty"`
 	Pets           []PetInfo   `json:"pets,omitempty"`
 	Location       string      `json:"location,omitempty"`
+	Latitude       *float64    `json:"latitude,omitempty"`
+	Longitude      *float64    `json:"longitude,omitempty"`
 	Visibility     int         `json:"visibility"`
 	LikesCount     int         `json:"likesCount"`
 	CommentsCount  int         `json:"commentsCount"`
@@ -34,6 +56,8 @@ type PostCreateRequest struct {
 	PetIDs     []uint   `json:"petIds" binding:"omitempty"`
 	TopicIDs   []uint   `json:"topicIds" binding:"omitempty,max=3"`
 	Location   string   `json:"location" binding:"omitempty,max=100"`
+	Latitude   *float64 `json:"latitude" binding:"omitempty"`
+	Longitude  *float64 `json:"longitude" binding:"omitempty"`
 	Visibility *int     `json:"visibility" binding:"omitempty,oneof=0 1 2"` // nil 时用 U8 账号默认
 	AtUsers    []uint   `json:"atUsers" binding:"omitempty"`
 	PublishAt  string   `json:"publishAt" binding:"omitempty"`
@@ -45,6 +69,8 @@ type PostUpdateRequest struct {
 	PetIDs     []uint   `json:"petIds" binding:"omitempty"`
 	TopicIDs   []uint   `json:"topicIds" binding:"omitempty,max=3"`
 	Location   string   `json:"location" binding:"omitempty,max=100"`
+	Latitude   *float64 `json:"latitude" binding:"omitempty"`
+	Longitude  *float64 `json:"longitude" binding:"omitempty"`
 	Visibility int      `json:"visibility" binding:"omitempty,oneof=0 1 2"`
 	AtUsers    []uint   `json:"atUsers" binding:"omitempty"`
 	PublishAt  string   `json:"publishAt" binding:"omitempty"`
@@ -151,6 +177,8 @@ type DraftInfo struct {
 	PetIDs     []uint   `json:"petIds,omitempty"`
 	TopicIDs   []uint   `json:"topicIds,omitempty"`
 	Location   string   `json:"location,omitempty"`
+	Latitude   *float64 `json:"latitude,omitempty"`
+	Longitude  *float64 `json:"longitude,omitempty"`
 	Visibility int      `json:"visibility"`
 	CreatedAt  string   `json:"createdAt"`
 	UpdatedAt  string   `json:"updatedAt"`
@@ -163,6 +191,8 @@ type DraftCreateRequest struct {
 	PetIDs     []uint   `json:"petIds" binding:"omitempty"`
 	TopicIDs   []uint   `json:"topicIds" binding:"omitempty,max=3"`
 	Location   string   `json:"location" binding:"omitempty,max=100"`
+	Latitude   *float64 `json:"latitude" binding:"omitempty"`
+	Longitude  *float64 `json:"longitude" binding:"omitempty"`
 	Visibility int      `json:"visibility" binding:"omitempty,oneof=0 1 2"`
 }
 

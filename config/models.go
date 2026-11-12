@@ -60,6 +60,7 @@ func Models() []interface{} {
 		&model.SignIn{},
 		&model.ActivityAlbum{},
 		&model.ActivityReview{},
+		&model.ActivityRating{},
 		&model.Adopt{},
 		&model.AdoptionApplication{},
 		&model.AdoptionFollowUp{},

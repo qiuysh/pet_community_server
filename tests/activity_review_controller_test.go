@@ -26,7 +26,7 @@ func TestGetReview_MissingReturnsNullSuccess(t *testing.T) {
 	activityRepo := repository.NewActivityRepository(db)
 	userRepo := repository.NewUserRepository(db)
 	reviewService := service.NewActivityReviewService(reviewRepo, activityRepo, userRepo)
-	ctrl := controller.NewActivityController(nil, nil, nil, nil, nil, nil, reviewService)
+	ctrl := controller.NewActivityController(nil, nil, nil, nil, nil, nil, reviewService, nil)
 
 	gin.SetMode(gin.TestMode)
 	r := gin.New()

@@ -45,7 +45,7 @@ func (s *AlbumService) UploadPhoto(userID uint, req *types.AlbumPhotoCreateReque
 	}
 
 	// 只有线下活动才有相册
-	if activity.Type != "offline_meet" {
+	if !types.IsOfflineMeetActivity(activity.Type) {
 		return nil, errors.New("只有线下活动才能上传相册照片")
 	}
 
@@ -276,5 +276,155 @@ func (s *ActivityReviewService) convertToReviewInfo(review *model.ActivityReview
 		PublishedAt: review.PublishedAt.Format(time.RFC3339),
 		PublishedBy: review.PublishedBy,
 		CreatedAt:   review.CreatedAt.Format(time.RFC3339),
+	}, nil
+}
+
+// ========== 活动星评（R12，≠ 官方回顾）==========
+
+// ActivityRatingService 活动星评服务
+type ActivityRatingService struct {
+	ratingRepo       *repository.ActivityRatingRepository
+	activityRepo     *repository.ActivityRepository
+	registrationRepo *repository.RegistrationRepository
+	userRepo         *repository.UserRepository
+}
+
+func NewActivityRatingService(
+	ratingRepo *repository.ActivityRatingRepository,
+	activityRepo *repository.ActivityRepository,
+	registrationRepo *repository.RegistrationRepository,
+	userRepo *repository.UserRepository,
+) *ActivityRatingService {
+	return &ActivityRatingService{
+		ratingRepo:       ratingRepo,
+		activityRepo:     activityRepo,
+		registrationRepo: registrationRepo,
+		userRepo:         userRepo,
+	}
+}
+
+// UpsertRating 提交或更新星评：活动已结束 + 已通过报名；一人一次（重复为更新）
+func (s *ActivityRatingService) UpsertRating(userID, activityID uint, req *types.ActivityRatingUpsertRequest) (*types.ActivityRatingInfo, error) {
+	activity, err := s.activityRepo.GetByID(activityID)
+	if err != nil {
+		return nil, errors.New("活动不存在")
+	}
+	if activity.Status != 1 {
+		return nil, errors.New("活动未发布")
+	}
+	if time.Now().Before(activity.EndTime) {
+		return nil, errors.New("活动尚未结束，暂不可评价")
+	}
+
+	reg, err := s.registrationRepo.GetByActivityAndUser(activityID, userID)
+	if err != nil {
+		return nil, errors.New("未报名用户不可评价")
+	}
+	if reg.Status != 1 {
+		return nil, errors.New("报名未通过，不可评价")
+	}
+
+	existing, err := s.ratingRepo.GetByActivityAndUser(activityID, userID)
+	if err == nil && existing != nil {
+		existing.Score = req.Score
+		existing.Comment = strings.TrimSpace(req.Comment)
+		if err := s.ratingRepo.Update(existing); err != nil {
+			return nil, err
+		}
+		return s.convertToRatingInfo(existing)
+	}
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, err
+	}
+
+	rating := &model.ActivityRating{
+		ActivityID: activityID,
+		UserID:     userID,
+		Score:      req.Score,
+		Comment:    strings.TrimSpace(req.Comment),
+	}
+	if err := s.ratingRepo.Create(rating); err != nil {
+		return nil, err
+	}
+	return s.convertToRatingInfo(rating)
+}
+
+// DeleteRating 删除自己的星评
+func (s *ActivityRatingService) DeleteRating(userID, activityID uint) error {
+	rating, err := s.ratingRepo.GetByActivityAndUser(activityID, userID)
+	if err != nil {
+		return errors.New("评价不存在")
+	}
+	if rating.UserID != userID {
+		return errors.New("无权限删除")
+	}
+	return s.ratingRepo.Delete(rating.ID)
+}
+
+// ListRatings 星评列表 + 平均分；可选返回当前用户评价
+func (s *ActivityRatingService) ListRatings(activityID, userID uint, page, pageSize int) (*types.ActivityRatingListResponse, error) {
+	if _, err := s.activityRepo.GetByID(activityID); err != nil {
+		return nil, errors.New("活动不存在")
+	}
+	if page < 1 {
+		page = 1
+	}
+	if pageSize < 1 {
+		pageSize = 20
+	}
+
+	ratings, total, err := s.ratingRepo.ListByActivity(activityID, page, pageSize)
+	if err != nil {
+		return nil, err
+	}
+	avg, _, err := s.ratingRepo.AggregateByActivity(activityID)
+	if err != nil {
+		return nil, err
+	}
+	avg = float64(int(avg*10+0.5)) / 10
+
+	list := make([]types.ActivityRatingInfo, 0, len(ratings))
+	for i := range ratings {
+		info, convErr := s.convertToRatingInfo(&ratings[i])
+		if convErr != nil {
+			continue
+		}
+		list = append(list, *info)
+	}
+
+	resp := &types.ActivityRatingListResponse{
+		List:     list,
+		Total:    total,
+		Page:     page,
+		PageSize: pageSize,
+		Average:  avg,
+	}
+	if userID > 0 {
+		if mine, mineErr := s.ratingRepo.GetByActivityAndUser(activityID, userID); mineErr == nil {
+			if info, convErr := s.convertToRatingInfo(mine); convErr == nil {
+				resp.MyRating = info
+			}
+		}
+	}
+	return resp, nil
+}
+
+func (s *ActivityRatingService) convertToRatingInfo(rating *model.ActivityRating) (*types.ActivityRatingInfo, error) {
+	userNickname := ""
+	userAvatar := ""
+	if user, err := s.userRepo.GetByID(rating.UserID); err == nil && user != nil {
+		userNickname = user.Nickname
+		userAvatar = user.Avatar
+	}
+	return &types.ActivityRatingInfo{
+		ID:           rating.ID,
+		ActivityID:   rating.ActivityID,
+		UserID:       rating.UserID,
+		UserNickname: userNickname,
+		UserAvatar:   userAvatar,
+		Score:        rating.Score,
+		Comment:      rating.Comment,
+		CreatedAt:    rating.CreatedAt.Format(time.RFC3339),
+		UpdatedAt:    rating.UpdatedAt.Format(time.RFC3339),
 	}, nil
 }

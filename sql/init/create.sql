@@ -253,7 +253,9 @@ CREATE TABLE IF NOT EXISTS posts (
     video VARCHAR(255) COMMENT '视频URL',
     pet_ids VARCHAR(200) COMMENT '关联宠物ID（JSON数组）',
     topic_ids VARCHAR(200) COMMENT '关联话题ID（JSON数组）',
-    location VARCHAR(100) COMMENT '定位',
+    location VARCHAR(100) COMMENT '定位文案（展示名）',
+    latitude DECIMAL(10,7) NULL COMMENT '纬度（R14/D6，可空）',
+    longitude DECIMAL(10,7) NULL COMMENT '经度（R14/D6，可空）',
     visibility TINYINT DEFAULT 0 COMMENT '可见范围（0-公开，1-仅粉丝，2-私密）',
     likes_count INT DEFAULT 0 COMMENT '点赞数',
     comments_count INT DEFAULT 0 COMMENT '评论数',
@@ -286,7 +288,9 @@ CREATE TABLE IF NOT EXISTS drafts (
     video VARCHAR(255) COMMENT '视频URL',
     pet_ids VARCHAR(200) COMMENT '关联宠物ID（JSON数组）',
     topic_ids VARCHAR(200) COMMENT '关联话题ID（JSON数组）',
-    location VARCHAR(100) COMMENT '定位',
+    location VARCHAR(100) COMMENT '定位文案（展示名）',
+    latitude DECIMAL(10,7) NULL COMMENT '纬度（R14/D6，可空）',
+    longitude DECIMAL(10,7) NULL COMMENT '经度（R14/D6，可空）',
     visibility TINYINT DEFAULT 0 COMMENT '可见范围（0-公开，1-仅粉丝，2-私密）',
     publish_at DATETIME COMMENT '定时发布时间',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -613,6 +617,7 @@ CREATE TABLE IF NOT EXISTS activities (
     description VARCHAR(500) COMMENT '活动描述',
     type VARCHAR(20) NOT NULL COMMENT '活动类型（online_vote/online_collect/offline_meet/adopt）',
     cover VARCHAR(255) COMMENT '活动封面',
+    banner VARCHAR(255) COMMENT '活动详情横幅（空则回落封面）',
     status TINYINT DEFAULT 0 COMMENT '状态（0-草稿，1-进行中，2-已结束，3-已取消）',
     start_time DATETIME NOT NULL COMMENT '开始时间',
     end_time DATETIME NOT NULL COMMENT '结束时间',
@@ -757,6 +762,24 @@ CREATE TABLE IF NOT EXISTS activity_reviews (
     INDEX idx_activity_reviews_published_at (published_at),
     FOREIGN KEY (activity_id) REFERENCES activities(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='活动回顾表';
+
+-- ========================================
+-- 活动星评表（activity_ratings，R12；≠ 官方回顾）
+-- ========================================
+CREATE TABLE IF NOT EXISTS activity_ratings (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY COMMENT 'ID（主键）',
+    activity_id BIGINT UNSIGNED NOT NULL COMMENT '活动ID（外键）',
+    user_id BIGINT UNSIGNED NOT NULL COMMENT '用户ID（外键）',
+    score TINYINT NOT NULL COMMENT '评分（1~5）',
+    comment VARCHAR(200) COMMENT '一句评价',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    UNIQUE KEY uk_activity_ratings_activity_user (activity_id, user_id),
+    INDEX idx_activity_ratings_activity_id (activity_id),
+    INDEX idx_activity_ratings_user_id (user_id),
+    FOREIGN KEY (activity_id) REFERENCES activities(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='活动星评表（用户评价，≠官方回顾）';
 
 -- ========================================
 -- 领养信息表（adoptions）

@@ -7,7 +7,11 @@ type ActivityInfo struct {
 	Description       string `json:"description"`
 	Type              string `json:"type"`
 	Cover             string `json:"cover"`
+	Banner            string `json:"banner"`
 	Status            int    `json:"status"`
+	// RatingAvg / RatingCount：活动星评汇总（R12）；无评价时为 0
+	RatingAvg         float64 `json:"ratingAvg"`
+	RatingCount       int64   `json:"ratingCount"`
 	StartTime         string `json:"startTime"`
 	EndTime           string `json:"endTime"`
 	Rules             string `json:"rules"`
@@ -32,6 +36,7 @@ type ActivityCreateRequest struct {
 	// 兼容历史创建值：voting|contest|collection
 	Type string `json:"type" binding:"required,oneof=online_vote online_collect offline_meet adopt voting contest collection"`
 	Cover           string `json:"cover" binding:"omitempty,max=255"`
+	Banner          string `json:"banner" binding:"omitempty,max=255"`
 	StartTime       string `json:"startTime" binding:"required"`
 	EndTime         string `json:"endTime" binding:"required"`
 	Rules           string `json:"rules" binding:"omitempty"`
@@ -47,6 +52,7 @@ type ActivityUpdateRequest struct {
 	Title           string `json:"title" binding:"omitempty,max=100"`
 	Description     string `json:"description" binding:"omitempty,max=500"`
 	Cover           string `json:"cover" binding:"omitempty,max=255"`
+	Banner          string `json:"banner" binding:"omitempty,max=255"`
 	StartTime       string `json:"startTime" binding:"omitempty"`
 	EndTime         string `json:"endTime" binding:"omitempty"`
 	Rules           string `json:"rules" binding:"omitempty"`
@@ -327,4 +333,35 @@ type ActivityReviewCreateRequest struct {
 	Title      string   `json:"title" binding:"required,max=100"`
 	Content    string   `json:"content" binding:"required"`
 	Photos     []string `json:"photos" binding:"omitempty,max=20"`
+}
+
+// ========== 活动星评（R12，≠ 官方回顾）==========
+
+// ActivityRatingInfo 星评条目
+type ActivityRatingInfo struct {
+	ID           uint   `json:"id"`
+	ActivityID   uint   `json:"activityId"`
+	UserID       uint   `json:"userId"`
+	UserNickname string `json:"userNickname"`
+	UserAvatar   string `json:"userAvatar"`
+	Score        int    `json:"score"`
+	Comment      string `json:"comment"`
+	CreatedAt    string `json:"createdAt"`
+	UpdatedAt    string `json:"updatedAt"`
+}
+
+// ActivityRatingUpsertRequest 提交/更新星评（一人一次，重复为更新）
+type ActivityRatingUpsertRequest struct {
+	Score   int    `json:"score" binding:"required,min=1,max=5"`
+	Comment string `json:"comment" binding:"omitempty,max=200"`
+}
+
+// ActivityRatingListResponse 星评列表
+type ActivityRatingListResponse struct {
+	List        []ActivityRatingInfo `json:"list"`
+	Total       int64                `json:"total"`
+	Page        int                  `json:"page"`
+	PageSize    int                  `json:"pageSize"`
+	Average     float64              `json:"average"`
+	MyRating    *ActivityRatingInfo  `json:"myRating,omitempty"`
 }

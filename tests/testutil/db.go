@@ -77,6 +77,7 @@ func SetupTestDB(t *testing.T) *gorm.DB {
 		&model.SignIn{},
 		&model.ActivityAlbum{},
 		&model.ActivityReview{},
+		&model.ActivityRating{},
 		&model.Adopt{},
 		&model.AdoptionApplication{},
 		&model.AdPosition{},

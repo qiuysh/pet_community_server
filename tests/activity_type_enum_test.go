@@ -43,6 +43,7 @@ func TestCreateOfflineMeetActivityCanSignIn(t *testing.T) {
 		repository.NewSubmissionRepository(db),
 		repository.NewVoteRepository(db),
 		repository.NewUserRepository(db),
+		repository.NewActivityRatingRepository(db),
 	)
 	signInSrv := service.NewSignInService(
 		repository.NewSignInRepository(db),

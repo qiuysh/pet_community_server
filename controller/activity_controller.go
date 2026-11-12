@@ -17,6 +17,7 @@ type ActivityController struct {
 	signInService       *service.SignInService
 	albumService        *service.AlbumService
 	reviewService       *service.ActivityReviewService
+	ratingService       *service.ActivityRatingService
 }
 
 func NewActivityController(
@@ -27,6 +28,7 @@ func NewActivityController(
 	signInService *service.SignInService,
 	albumService *service.AlbumService,
 	reviewService *service.ActivityReviewService,
+	ratingService *service.ActivityRatingService,
 ) *ActivityController {
 	return &ActivityController{
 		activityService:     activityService,
@@ -36,6 +38,7 @@ func NewActivityController(
 		signInService:       signInService,
 		albumService:        albumService,
 		reviewService:       reviewService,
+		ratingService:       ratingService,
 	}
 }
 
@@ -707,5 +710,71 @@ func (c *ActivityController) GetReview(ctx *gin.Context) {
 		return
 	}
 
+	utils.RespondSuccess(ctx, result)
+}
+
+// ========== 活动星评（R12）==========
+
+// UpsertRating 提交/更新星评
+func (c *ActivityController) UpsertRating(ctx *gin.Context) {
+	userID := ctx.GetUint("user_id")
+	idStr := ctx.Param("id")
+	activityID, err := strconv.ParseUint(idStr, 10, 32)
+	if err != nil {
+		utils.RespondError(ctx, types.CodeParamError, "活动ID无效")
+		return
+	}
+
+	var req types.ActivityRatingUpsertRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		utils.RespondError(ctx, types.CodeParamError, err.Error())
+		return
+	}
+
+	result, err := c.ratingService.UpsertRating(userID, uint(activityID), &req)
+	if err != nil {
+		utils.RespondError(ctx, types.CodeBusinessError, err.Error())
+		return
+	}
+	utils.RespondSuccess(ctx, result)
+}
+
+// DeleteRating 删除自己的星评
+func (c *ActivityController) DeleteRating(ctx *gin.Context) {
+	userID := ctx.GetUint("user_id")
+	idStr := ctx.Param("id")
+	activityID, err := strconv.ParseUint(idStr, 10, 32)
+	if err != nil {
+		utils.RespondError(ctx, types.CodeParamError, "活动ID无效")
+		return
+	}
+
+	if err := c.ratingService.DeleteRating(userID, uint(activityID)); err != nil {
+		utils.RespondError(ctx, types.CodeBusinessError, err.Error())
+		return
+	}
+	utils.RespondSuccess(ctx, nil)
+}
+
+// ListRatings 星评列表
+func (c *ActivityController) ListRatings(ctx *gin.Context) {
+	userID := ctx.GetUint("user_id")
+	idStr := ctx.Param("id")
+	activityID, err := strconv.ParseUint(idStr, 10, 32)
+	if err != nil {
+		utils.RespondError(ctx, types.CodeParamError, "活动ID无效")
+		return
+	}
+
+	pageStr := ctx.DefaultQuery("page", "1")
+	pageSizeStr := ctx.DefaultQuery("page_size", "20")
+	page, _ := strconv.Atoi(pageStr)
+	pageSize, _ := strconv.Atoi(pageSizeStr)
+
+	result, err := c.ratingService.ListRatings(uint(activityID), userID, page, pageSize)
+	if err != nil {
+		utils.RespondError(ctx, types.CodeBusinessError, err.Error())
+		return
+	}
 	utils.RespondSuccess(ctx, result)
 }

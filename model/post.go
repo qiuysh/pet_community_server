@@ -13,6 +13,9 @@ type Post struct {
 	PetIDs         string     `gorm:"size:200" json:"petIds,omitempty"`
 	TopicIDs       string     `gorm:"size:200" json:"topicIds,omitempty"`
 	Location       string     `gorm:"size:100" json:"location,omitempty"`
+	// Latitude/Longitude：动态发布定位坐标（R14/D6）；可空，与文案 location 独立
+	Latitude       *float64   `gorm:"type:decimal(10,7)" json:"latitude,omitempty"`
+	Longitude      *float64   `gorm:"type:decimal(10,7)" json:"longitude,omitempty"`
 	Visibility     int        `gorm:"default:0;index" json:"visibility"`
 	LikesCount     int        `gorm:"default:0" json:"likesCount"`
 	CommentsCount  int        `gorm:"default:0" json:"commentsCount"`
@@ -80,6 +83,8 @@ type Draft struct {
 	PetIDs     string     `gorm:"size:200" json:"petIds,omitempty"`
 	TopicIDs   string     `gorm:"size:200" json:"topicIds,omitempty"`
 	Location   string     `gorm:"size:100" json:"location,omitempty"`
+	Latitude   *float64   `gorm:"type:decimal(10,7)" json:"latitude,omitempty"`
+	Longitude  *float64   `gorm:"type:decimal(10,7)" json:"longitude,omitempty"`
 	Visibility int        `gorm:"default:0" json:"visibility"`
 	PublishAt  *time.Time `json:"publishAt,omitempty"`
 	CreatedAt  time.Time  `gorm:"autoCreateTime" json:"createdAt"`

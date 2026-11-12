@@ -100,6 +100,9 @@ func (s *PostService) CreatePost(userID uint, req *types.PostCreateRequest) (*ty
 	if len(req.TopicIDs) > 3 {
 		return nil, errors.New("最多添加3个话题")
 	}
+	if err := types.NormalizePostCoordinates(req.Latitude, req.Longitude); err != nil {
+		return nil, err
+	}
 	req.Content = FilterSensitiveText(req.Content)
 
 	imagesStr := ""
@@ -153,6 +156,8 @@ func (s *PostService) CreatePost(userID uint, req *types.PostCreateRequest) (*ty
 		PetIDs:     petIDsStr,
 		TopicIDs:   topicIDsStr,
 		Location:   req.Location,
+		Latitude:   req.Latitude,
+		Longitude:  req.Longitude,
 		Visibility: visibility,
 		PublishAt:  publishAt,
 		Status:     status,
@@ -234,9 +239,13 @@ func (s *PostService) UpdatePost(userID uint, postID uint, req *types.PostUpdate
 		}
 		post.TopicIDs = strings.Join(topicIDStrs, ",")
 	}
-	if req.Location != "" {
-		post.Location = req.Location
+	// 编辑器提交完整定位状态（允许清空文案与坐标）
+	if err := types.NormalizePostCoordinates(req.Latitude, req.Longitude); err != nil {
+		return nil, err
 	}
+	post.Location = req.Location
+	post.Latitude = req.Latitude
+	post.Longitude = req.Longitude
 	if req.Visibility != post.Visibility {
 		post.Visibility = req.Visibility
 	}
@@ -630,6 +639,8 @@ func (s *PostService) CancelScheduleToDraft(userID, postID uint) (*types.DraftIn
 		PetIDs:     post.PetIDs,
 		TopicIDs:   post.TopicIDs,
 		Location:   post.Location,
+		Latitude:   post.Latitude,
+		Longitude:  post.Longitude,
 		Visibility: post.Visibility,
 	}
 	if err := s.draftRepo.Create(draft); err != nil {
@@ -728,6 +739,8 @@ func (s *PostService) convertToPostInfo(post *model.Post) *types.PostInfo {
 		PetIDs:         petIDs,
 		TopicIDs:       topicIDs,
 		Location:       post.Location,
+		Latitude:       post.Latitude,
+		Longitude:      post.Longitude,
 		Visibility:     post.Visibility,
 		LikesCount:     post.LikesCount,
 		CommentsCount:  post.CommentsCount,
@@ -838,6 +851,10 @@ func (s *DraftService) CreateDraft(userID uint, req *types.DraftCreateRequest) (
 		topicIDsStr = strings.Join(topicIDStrs, ",")
 	}
 
+	if err := types.NormalizePostCoordinates(req.Latitude, req.Longitude); err != nil {
+		return nil, err
+	}
+
 	draft := &model.Draft{
 		UserID:     userID,
 		Content:    req.Content,
@@ -846,6 +863,8 @@ func (s *DraftService) CreateDraft(userID uint, req *types.DraftCreateRequest) (
 		PetIDs:     petIDsStr,
 		TopicIDs:   topicIDsStr,
 		Location:   req.Location,
+		Latitude:   req.Latitude,
+		Longitude:  req.Longitude,
 		Visibility: req.Visibility,
 	}
 
@@ -892,9 +911,12 @@ func (s *DraftService) UpdateDraft(userID uint, draftID uint, req *types.DraftCr
 		}
 		draft.TopicIDs = strings.Join(topicIDStrs, ",")
 	}
-	if req.Location != "" {
-		draft.Location = req.Location
+	if err := types.NormalizePostCoordinates(req.Latitude, req.Longitude); err != nil {
+		return nil, err
 	}
+	draft.Location = req.Location
+	draft.Latitude = req.Latitude
+	draft.Longitude = req.Longitude
 	if req.Visibility != draft.Visibility {
 		draft.Visibility = req.Visibility
 	}
@@ -987,6 +1009,8 @@ func (s *DraftService) convertToDraftInfo(draft *model.Draft) *types.DraftInfo {
 		PetIDs:     petIDs,
 		TopicIDs:   topicIDs,
 		Location:   draft.Location,
+		Latitude:   draft.Latitude,
+		Longitude:  draft.Longitude,
 		Visibility: draft.Visibility,
 		CreatedAt:  draft.CreatedAt.Format(time.RFC3339),
 		UpdatedAt:  draft.UpdatedAt.Format(time.RFC3339),

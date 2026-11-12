@@ -36,7 +36,7 @@ func TestActivityServiceCreateActivity(t *testing.T) {
 	submissionRepo := repository.NewSubmissionRepository(db)
 	voteRepo := repository.NewVoteRepository(db)
 	userRepo := repository.NewUserRepository(db)
-	srv := service.NewActivityService(activityRepo, registrationRepo, submissionRepo, voteRepo, userRepo)
+	srv := service.NewActivityService(activityRepo, registrationRepo, submissionRepo, voteRepo, userRepo, repository.NewActivityRatingRepository(db))
 
 	now := time.Now()
 
@@ -100,7 +100,7 @@ func TestActivityServicePublishAndGet(t *testing.T) {
 	submissionRepo := repository.NewSubmissionRepository(db)
 	voteRepo := repository.NewVoteRepository(db)
 	userRepo := repository.NewUserRepository(db)
-	srv := service.NewActivityService(activityRepo, registrationRepo, submissionRepo, voteRepo, userRepo)
+	srv := service.NewActivityService(activityRepo, registrationRepo, submissionRepo, voteRepo, userRepo, repository.NewActivityRatingRepository(db))
 
 	info, err := srv.CreateActivity(&types.ActivityCreateRequest{
 		Title:       "Draft",

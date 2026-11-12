@@ -39,7 +39,7 @@ func (s *SignInService) GenerateQRCode(activityID uint) (*types.QRCodeResponse, 
 		return nil, errors.New("活动不存在")
 	}
 
-	if activity.Type != "offline_meet" {
+	if !types.IsOfflineMeetActivity(activity.Type) {
 		return nil, errors.New("只有线下活动才能生成签到二维码")
 	}
 

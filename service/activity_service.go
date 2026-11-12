@@ -23,6 +23,7 @@ type ActivityService struct {
 	submissionRepo   *repository.SubmissionRepository
 	voteRepo         *repository.VoteRepository
 	userRepo         *repository.UserRepository
+	ratingRepo       *repository.ActivityRatingRepository
 }
 
 func NewActivityService(
@@ -31,6 +32,7 @@ func NewActivityService(
 	submissionRepo *repository.SubmissionRepository,
 	voteRepo *repository.VoteRepository,
 	userRepo *repository.UserRepository,
+	ratingRepo *repository.ActivityRatingRepository,
 ) *ActivityService {
 	return &ActivityService{
 		activityRepo:     activityRepo,
@@ -38,6 +40,7 @@ func NewActivityService(
 		submissionRepo:   submissionRepo,
 		voteRepo:         voteRepo,
 		userRepo:         userRepo,
+		ratingRepo:       ratingRepo,
 	}
 }
 
@@ -76,6 +79,7 @@ func (s *ActivityService) CreateActivity(req *types.ActivityCreateRequest) (*typ
 		Description:     req.Description,
 		Type:            req.Type,
 		Cover:           req.Cover,
+		Banner:          req.Banner,
 		Status:          0,
 		StartTime:       startTime,
 		EndTime:         endTime,
@@ -113,6 +117,9 @@ func (s *ActivityService) UpdateActivity(activityID uint, req *types.ActivityUpd
 	}
 	if req.Cover != "" {
 		activity.Cover = req.Cover
+	}
+	if req.Banner != "" {
+		activity.Banner = req.Banner
 	}
 	if req.StartTime != "" {
 		startTime, err := time.Parse(time.RFC3339, req.StartTime)
@@ -257,12 +264,21 @@ func (s *ActivityService) convertToActivityInfo(activity *model.Activity, userID
 		hasSubmitted = submissionCount > 0
 	}
 
+	var ratingAvg float64
+	var ratingCount int64
+	if s.ratingRepo != nil {
+		ratingAvg, ratingCount, _ = s.ratingRepo.AggregateByActivity(activity.ID)
+		// 保留一位小数，便于前端直接展示
+		ratingAvg = float64(int(ratingAvg*10+0.5)) / 10
+	}
+
 	return &types.ActivityInfo{
 		ID:                activity.ID,
 		Title:             activity.Title,
 		Description:       activity.Description,
 		Type:              activity.Type,
 		Cover:             activity.Cover,
+		Banner:            activity.Banner,
 		Status:            activity.Status,
 		StartTime:         activity.StartTime.Format(time.RFC3339),
 		EndTime:           activity.EndTime.Format(time.RFC3339),
@@ -278,6 +294,8 @@ func (s *ActivityService) convertToActivityInfo(activity *model.Activity, userID
 		SubmissionsCount:  int(submissionsCount),
 		IsRegistered:      isRegistered,
 		HasSubmitted:      hasSubmitted,
+		RatingAvg:         ratingAvg,
+		RatingCount:       ratingCount,
 	}, nil
 }
 

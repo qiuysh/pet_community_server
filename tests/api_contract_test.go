@@ -266,3 +266,104 @@ func TestFrontendAPICallsMatchBackendRoutes(t *testing.T) {
 		t.Errorf("前端 api 封装与后端路由表不一致（%d 处）：\n  %s", len(failures), strings.Join(failures, "\n  "))
 	}
 }
+
+// TestCommunityAlbumDeleteUsesUserRoute 守住「社区相册删除不得走 /admin」。
+// 曾误接 admin 路由导致普通用户删自己的照片 403。
+func TestCommunityAlbumDeleteUsesUserRoute(t *testing.T) {
+	calls := collectFrontendCalls(t)
+	for _, call := range calls {
+		if call.method != "DELETE" {
+			continue
+		}
+		if !strings.Contains(call.path, "/album/photos/") {
+			continue
+		}
+		if strings.Contains(call.path, "/admin/") {
+			t.Fatalf("%s %s %s 不得走 admin；应使用 /api/v1/activities/:id/album/photos/:photoId",
+				call.file, call.method, call.path)
+		}
+		if !strings.HasPrefix(call.path, "/api/v1/activities/") {
+			t.Fatalf("%s %s %s 期望用户面活动相册删除路径", call.file, call.method, call.path)
+		}
+	}
+}
+
+// communityUserMutationPrefixes：社区用户会触发的活动写操作路径片段，不得落在 /admin。
+var communityUserMutationPrefixes = []string{
+	"/album/photos",
+	"/sign-in",
+	"/register",
+	"/cancel",
+	"/vote",
+	"/ratings",
+}
+
+// TestCommunityActivityMutationsAvoidAdmin 守住「用户写操作不得误接 admin」。
+// publishReview / award 等运营动作允许 /admin，不在此列表。
+func TestCommunityActivityMutationsAvoidAdmin(t *testing.T) {
+	calls := collectFrontendCalls(t)
+	for _, call := range calls {
+		if call.method != "POST" && call.method != "PUT" && call.method != "DELETE" {
+			continue
+		}
+		if call.file != "activity.ts" {
+			continue
+		}
+		hit := false
+		for _, p := range communityUserMutationPrefixes {
+			if strings.Contains(call.path, p) {
+				hit = true
+				break
+			}
+		}
+		if !hit {
+			continue
+		}
+		if strings.Contains(call.path, "/admin/") {
+			t.Fatalf("%s %s %s 是社区用户写操作，不得走 /admin", call.file, call.method, call.path)
+		}
+	}
+}
+
+// TestRecommendAPISendsPageSizeAliases 首页推荐封装须同时带 pageSize 与 page_size，
+// 避免只认 page_size 时静默回落到默认 20。
+func TestRecommendAPISendsPageSizeAliases(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "front", "src", "api", "discovery.ts"))
+	if err != nil {
+		t.Fatalf("read discovery.ts: %v", err)
+	}
+	src := string(raw)
+	if !strings.Contains(src, "getRecommendPosts") {
+		t.Fatal("missing getRecommendPosts")
+	}
+	if !strings.Contains(src, "page_size") || !strings.Contains(src, "pageSize") {
+		t.Fatal("getRecommendPosts must pass both pageSize and page_size")
+	}
+}
+
+// TestPointsBackendJSONUsesCanonicalFields 积分 BE JSON 字段名是契约源：
+// FE pointsView 适配层依赖 points/totalPoints/benefitType/description，不得再漂移成 currentPoints 等。
+func TestPointsBackendJSONUsesCanonicalFields(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "model", "social.go"))
+	if err != nil {
+		t.Fatalf("read social.go: %v", err)
+	}
+	src := string(raw)
+	needles := []string{
+		`json:"points"`,
+		`json:"totalPoints"`,
+		`json:"benefitType"`,
+		`json:"description"`,
+	}
+	for _, n := range needles {
+		if !strings.Contains(src, n) {
+			t.Fatalf("UserLevel/LevelBenefit missing canonical JSON tag %s", n)
+		}
+	}
+	forbidden := []string{`json:"currentPoints"`, `json:"benefitName"`, `json:"minPoints"`}
+	for _, n := range forbidden {
+		if strings.Contains(src, n) {
+			t.Fatalf("backend must not invent FE-only field %s", n)
+		}
+	}
+}

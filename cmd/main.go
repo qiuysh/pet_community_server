@@ -202,8 +202,9 @@ func main() {
 	signInRepo := repository.NewSignInRepository(config.DB)
 	albumRepo := repository.NewActivityAlbumRepository(config.DB)
 	reviewRepo := repository.NewActivityReviewRepository(config.DB)
+	ratingRepo := repository.NewActivityRatingRepository(config.DB)
 
-	activityService := service.NewActivityService(activityRepo, registrationRepo, submissionRepo, voteRepo, userRepo)
+	activityService := service.NewActivityService(activityRepo, registrationRepo, submissionRepo, voteRepo, userRepo, ratingRepo)
 	registrationService := service.NewRegistrationService(registrationRepo, activityRepo, userRepo)
 	submissionService := service.NewSubmissionService(service.SubmissionServiceDeps{
 		SubmissionRepo:   submissionRepo,
@@ -217,8 +218,9 @@ func main() {
 	signInService := service.NewSignInService(signInRepo, activityRepo, registrationRepo, userRepo)
 	albumService := service.NewAlbumService(albumRepo, activityRepo, registrationRepo, userRepo)
 	reviewService := service.NewActivityReviewService(reviewRepo, activityRepo, userRepo)
+	ratingService := service.NewActivityRatingService(ratingRepo, activityRepo, registrationRepo, userRepo)
 
-	activityController := controller.NewActivityController(activityService, registrationService, submissionService, voteService, signInService, albumService, reviewService)
+	activityController := controller.NewActivityController(activityService, registrationService, submissionService, voteService, signInService, albumService, reviewService, ratingService)
 
 	adoptRepo := repository.NewAdoptRepository(config.DB)
 	applicationRepo := repository.NewAdoptionApplicationRepository(config.DB)

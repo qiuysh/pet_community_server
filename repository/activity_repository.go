@@ -559,4 +559,76 @@ func (r *ActivityReviewRepository) GetByActivity(activityID uint) (*model.Activi
 	return &review, nil
 }
 
+// ActivityRatingRepository 活动星评仓储（R12）
+type ActivityRatingRepository struct {
+	db *gorm.DB
+}
+
+func NewActivityRatingRepository(db *gorm.DB) *ActivityRatingRepository {
+	return &ActivityRatingRepository{db: db}
+}
+
+func (r *ActivityRatingRepository) Create(rating *model.ActivityRating) error {
+	return r.db.Create(rating).Error
+}
+
+func (r *ActivityRatingRepository) Update(rating *model.ActivityRating) error {
+	return r.db.Save(rating).Error
+}
+
+func (r *ActivityRatingRepository) Delete(id uint) error {
+	return r.db.Delete(&model.ActivityRating{}, id).Error
+}
+
+func (r *ActivityRatingRepository) GetByID(id uint) (*model.ActivityRating, error) {
+	var rating model.ActivityRating
+	if err := r.db.First(&rating, id).Error; err != nil {
+		return nil, err
+	}
+	return &rating, nil
+}
+
+func (r *ActivityRatingRepository) GetByActivityAndUser(activityID, userID uint) (*model.ActivityRating, error) {
+	var rating model.ActivityRating
+	if err := r.db.Where("activity_id = ? AND user_id = ?", activityID, userID).First(&rating).Error; err != nil {
+		return nil, err
+	}
+	return &rating, nil
+}
+
+func (r *ActivityRatingRepository) ListByActivity(activityID uint, page, pageSize int) ([]model.ActivityRating, int64, error) {
+	var ratings []model.ActivityRating
+	var total int64
+	query := r.db.Model(&model.ActivityRating{}).Where("activity_id = ?", activityID)
+	if err := query.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	if page < 1 {
+		page = 1
+	}
+	if pageSize < 1 {
+		pageSize = 20
+	}
+	if err := query.Limit(pageSize).Offset((page - 1) * pageSize).Order("id DESC").Find(&ratings).Error; err != nil {
+		return nil, 0, err
+	}
+	return ratings, total, nil
+}
+
+// AggregateByActivity 返回平均分与评价数
+func (r *ActivityRatingRepository) AggregateByActivity(activityID uint) (avg float64, count int64, err error) {
+	type aggRow struct {
+		Avg   float64
+		Count int64
+	}
+	var row aggRow
+	err = r.db.Model(&model.ActivityRating{}).
+		Select("COALESCE(AVG(score), 0) AS avg, COUNT(*) AS count").
+		Where("activity_id = ?", activityID).
+		Scan(&row).Error
+	if err != nil {
+		return 0, 0, err
+	}
+	return row.Avg, row.Count, nil
+}
 

@@ -92,6 +92,9 @@ type RecommendPostInfo struct {
 	Content       string   `json:"content"`
 	Images        []string `json:"images,omitempty"`
 	Video         string   `json:"video,omitempty"`
+	Location      string   `json:"location,omitempty"`
+	Latitude      *float64 `json:"latitude,omitempty"`
+	Longitude     *float64 `json:"longitude,omitempty"`
 	LikesCount    int      `json:"likesCount"`
 	CommentsCount int      `json:"commentsCount"`
 	SharesCount   int      `json:"sharesCount"`
