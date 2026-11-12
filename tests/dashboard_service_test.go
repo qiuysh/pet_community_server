@@ -96,6 +96,8 @@ func TestDashboardServiceGetTodoAggregate(t *testing.T) {
 	srv := setupDashboardService(db)
 
 	db.Create(&model.Post{UserID: 1, Content: "pending", Status: 0})
+	db.Create(&model.Comment{PostID: 1, UserID: 1, Content: "pending comment", Status: 0})
+	db.Create(&model.Topic{Name: "pending topic", Description: "d", CreatorID: 1, Status: 0})
 	db.Create(&model.Report{ReporterID: 1, TargetType: "post", TargetID: 1, Reason: "spam", ReasonType: "spam", Status: 0})
 	db.Create(&model.Advertisement{PositionID: 1, Title: "ad", ImageURL: "http://x.jpg", StartTime: time.Now(), EndTime: time.Now().Add(time.Hour), Status: 0, CreatedBy: 1})
 	db.Create(&model.AdoptionApplication{AdoptionID: 1, UserID: 2, Status: 0})
@@ -111,11 +113,22 @@ func TestDashboardServiceGetTodoAggregate(t *testing.T) {
 		}
 
 		foundKeys := make(map[string]int)
+		foundLinks := make(map[string]string)
 		for _, item := range aggregate.Items {
 			foundKeys[item.Key] = item.Count
+			foundLinks[item.Key] = item.Link
 		}
 		if foundKeys["pending_posts"] != 1 {
-			t.Errorf("expected pending_posts 1, got %d", foundKeys["pending_posts"])
+			t.Fatalf("expected pending_posts 1, got %d", foundKeys["pending_posts"])
+		}
+		if foundLinks["pending_posts"] != "/admin/reviews?type=post" {
+			t.Fatalf("unexpected pending_posts link: %s", foundLinks["pending_posts"])
+		}
+		if foundKeys["pending_comments"] != 1 {
+			t.Fatalf("expected pending_comments 1, got %d", foundKeys["pending_comments"])
+		}
+		if foundKeys["pending_topics"] != 1 {
+			t.Fatalf("expected pending_topics 1, got %d", foundKeys["pending_topics"])
 		}
 		if foundKeys["pending_reports"] != 1 {
 			t.Errorf("expected pending_reports 1, got %d", foundKeys["pending_reports"])

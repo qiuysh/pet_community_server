@@ -571,6 +571,20 @@ func (r *AdminRepository) CountPostsByStatus(status int) (int64, error) {
 	return count, err
 }
 
+// CountCommentsByStatus 按状态统计评论数（0 待审核）
+func (r *AdminRepository) CountCommentsByStatus(status int) (int64, error) {
+	var count int64
+	err := r.db.Model(&model.Comment{}).Where("status = ?", status).Count(&count).Error
+	return count, err
+}
+
+// CountTopicsByStatus 按状态统计话题数（0 待审核）
+func (r *AdminRepository) CountTopicsByStatus(status int) (int64, error) {
+	var count int64
+	err := r.db.Model(&model.Topic{}).Where("status = ?", status).Count(&count).Error
+	return count, err
+}
+
 // CountPostsByCreatedDate 统计指定日期创建的帖子数
 func (r *AdminRepository) CountPostsByCreatedDate(date string) (int64, error) {
 	var count int64

@@ -92,7 +92,10 @@ func (s *DashboardService) getDashboardSummary() (*types.DashboardSummary, error
 	todayVotes, _ := s.adminRepo.CountVotesByDate(today)
 	yesterdayVotes, _ := s.adminRepo.CountVotesByDate(yesterday)
 
-	pendingReviews, _ := s.adminRepo.CountPostsByStatus(0)
+	pendingPosts, _ := s.adminRepo.CountPostsByStatus(0)
+	pendingComments, _ := s.adminRepo.CountCommentsByStatus(0)
+	pendingTopics, _ := s.adminRepo.CountTopicsByStatus(0)
+	pendingReviews := pendingPosts + pendingComments + pendingTopics
 	pendingAdoptions, _ := s.adminRepo.CountAdoptionApplicationsByStatus(0)
 	pendingRegistrations, _ := s.adminRepo.CountRegistrationsByStatus(0)
 
@@ -190,7 +193,21 @@ func (s *DashboardService) GetTodoAggregate() (*types.TodoAggregate, error) {
 
 	pendingPosts := s.countPending("pending_posts", func() (int64, error) { return s.adminRepo.CountPostsByStatus(0) })
 	items = append(items, types.TodoItem{
-		Key: "pending_posts", Label: "待审核帖子", Count: int(pendingPosts), Link: "/admin/reviews",
+		Key: "pending_posts", Label: "待审核帖子", Count: int(pendingPosts), Link: "/admin/reviews?type=post",
+	})
+
+	pendingComments := s.countPending("pending_comments", func() (int64, error) {
+		return s.adminRepo.CountCommentsByStatus(0)
+	})
+	items = append(items, types.TodoItem{
+		Key: "pending_comments", Label: "待审核评论", Count: int(pendingComments), Link: "/admin/reviews?type=comment",
+	})
+
+	pendingTopics := s.countPending("pending_topics", func() (int64, error) {
+		return s.adminRepo.CountTopicsByStatus(0)
+	})
+	items = append(items, types.TodoItem{
+		Key: "pending_topics", Label: "待审核话题", Count: int(pendingTopics), Link: "/admin/reviews?type=topic",
 	})
 
 	pendingReports := s.countPending("pending_reports", func() (int64, error) {
@@ -225,7 +242,7 @@ func (s *DashboardService) GetTodoAggregate() (*types.TodoAggregate, error) {
 
 // countPending 统计「待办积压」类指标，失败时留痕并降级为 0。
 //
-// 只对会驱动运营动作的计数使用：驾驶舱里「待审核帖子 0 / 待处理举报 0」
+// 只对会驱动运营动作的计数使用：驾驶舱里「待审核帖/评/话题 0 / 待处理举报 0」
 // 会让运营以为没有积压，比整页报错更危险。其它累计类指标失败降级为 0
 // 只影响展示，保持原有 `_` 降级即可。
 func (s *DashboardService) countPending(label string, fn func() (int64, error)) int64 {
