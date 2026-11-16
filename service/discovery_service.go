@@ -814,16 +814,11 @@ func (s *DiscoveryService) ShareTopic(topicID uint, platform string) (*types.Top
 }
 
 func (s *DiscoveryService) CreateTopic(userID uint, req *types.TopicCreateRequest) (*types.TopicDetailInfo, error) {
-	var level model.UserLevel
-	if err := config.DB.Where("user_id = ?", userID).First(&level).Error; err != nil || level.Level < 5 {
-		return nil, errors.New("需达到 Lv5 才可申请创建话题")
+	if err := EnsureUserCanCreateTopic(userID); err != nil {
+		return nil, err
 	}
-
-	var count int64
-	today := time.Now().Format("2006-01-02")
-	config.DB.Model(&model.Topic{}).Where("creator_id = ? AND DATE(created_at) = ?", userID, today).Count(&count)
-	if count >= 3 {
-		return nil, errors.New("每天最多创建3个话题")
+	if err := EnsureDailyTopicCreateQuota(userID); err != nil {
+		return nil, err
 	}
 
 	existing, _ := s.topicRepo.GetByName(req.Name)
