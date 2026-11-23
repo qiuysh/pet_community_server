@@ -14,7 +14,8 @@ sql/
 └── incremental/                                       # 增量（按时间戳顺序）
     ├── 20260724100000_seed_dev_data.sql               # 开发/E2E 测试种子（Phase1/2/5）
     ├── 20261105000000_schema_fix_through_20261105.sql # 结构合集：2026-10-19 ~ 11-05（已执行，见下方）
-    └── 20261110120000_schema_fix_20261110.sql         # 结构合集：2026-11-06 ~ 11-10（见下方）
+    ├── 20261110120000_schema_fix_20261110.sql         # 结构合集：2026-11-06 ~ 11-10（见下方）
+    └── 20261111170000_schema_fix_20261111.sql         # 结构合集：2026-11-11（3 份收口，见下方）
 ```
 
 ## 新库初始化
@@ -30,7 +31,7 @@ mysql -u root -p pet_community < server/sql/incremental/20260724100000_seed_dev_
 `create.sql` 已含后台账号（密码 `admin123`）。  
 开发种子前台账号密码为 `user123456`（见脚本内注释）。
 
-新库执行完 `create.sql` 后，**不必**再跑结构类增量（两份 `schema_fix` 合集），其内容已同步进 init。  
+新库执行完 `create.sql` 后，**不必**再跑任何结构类增量（三份 `schema_fix` 合集），其内容均已同步进 init。  
 `through_20261105` 卷二第二节（上传前缀数据改写）对新库通常无旧 `/uploads/` 数据，可跳过或幂等空跑。
 
 ## 已有库升级
@@ -44,6 +45,9 @@ mysql -u root -p pet_community < server/sql/incremental/20261105000000_schema_fi
 
 # 若尚未跑过 2026-11-06 / 11-10 批次（或对应旧分文件），执行：
 mysql -u root -p pet_community < server/sql/incremental/20261110120000_schema_fix_20261110.sql
+
+# 若尚未跑过 2026-11-11 批次（或对应旧分文件），执行：
+mysql -u root -p pet_community < server/sql/incremental/20261111170000_schema_fix_20261111.sql
 ```
 
 开发种子仅开发/E2E 需要，生产不跑。
@@ -92,6 +96,20 @@ mysql -u root -p pet_community < server/sql/incremental/20261110120000_schema_fi
 
 全新库无需执行（已进 `create.sql`）。曾按分文件执行过的库可跳过或空跑。
 
+### 合集三：2026-11-11（3 份收口，整合于 2026-11-23）
+
+由同日三份独立增量按时间序整合（各节正文逐字保留，含 `USE`；只统一头部与分节）。**原分文件已删除**；曾按分文件执行过的库对本合集幂等空跑，可跳过。
+
+| 节 | 原分文件 | 内容 |
+|----|----------|------|
+| 一 | `20261111143000_conversation_per_user_soft_delete.sql` | `conversations.user1_deleted_at` / `user2_deleted_at`（M9-03 按用户软删） |
+| 二 | `20261111161000_posts_drafts_coordinates.sql` | `posts` / `drafts` 各增 `latitude` / `longitude`（R14/D6） |
+| 三 | `20261111170000_activity_banner_ratings.sql` | `activities.banner` + 新表 `activity_ratings`（R12 星评） |
+
+- 三份均已同步 `create.sql`；新增表 `activity_ratings` 也登记在 `config/models.go` 的 `Models()`（表结构双真相源）。
+- 全部幂等（`information_schema` + `PREPARE` / `CREATE TABLE IF NOT EXISTS`），可重复执行；全新库无需执行。
+- 整合范围仅限这三份同日结构增量：开发种子不混文件；两份既有合集跨多日、已执行且含 `DELIMITER` 块，合并会改变执行单元，故不动。
+
 ### 命名
 
 ```
@@ -108,5 +126,4 @@ mysql -u root -p pet_community < server/sql/incremental/20261110120000_schema_fi
 
 ## 与迁移规范的关系
 
-完整规范见 [docs/backend/migration-guide.md](../../docs/backend/migration-guide.md)。  
-当前仓库以本目录手写 SQL 为准；自动化 migrate 命令若未落地，请用上方 `mysql <` 方式执行。
+本文件即迁移操作事实源。当前仓库以本目录手写 SQL 为准；自动化 migrate 命令未落地，用上方 `mysql <` 方式执行。

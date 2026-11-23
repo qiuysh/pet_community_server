@@ -82,5 +82,5 @@ Authorization: Bearer <token>
 
 ## 协作约定
 
-- 后端规范与 API / 库表设计见关联文档中的 `docs/backend/`、`docs/specs/`
+- 后端规则见 `.ai/core/backend.md`；库表真值见 `config/models.go` + `sql/init/create.sql`；需求规格见 `docs/specs/`
 - Agent 协作规范见 `AGENTS.md`（若本分支包含）
