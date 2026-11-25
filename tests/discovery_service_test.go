@@ -116,10 +116,53 @@ func TestDiscoveryServiceHotRanking(t *testing.T) {
 		if len(resp.Users) == 0 {
 			t.Error("expected at least one user in ranking")
 		}
-		if len(resp.Topics) == 0 {
-			t.Error("expected at least one topic in ranking")
-		}
 	})
+}
+
+// 榜单三块共用同一时间窗：昨日动态不进日榜，但应出现在周榜。
+func TestDiscoveryServiceRankingPeriodFilter(t *testing.T) {
+	db := testutil.SetupTestDB(t)
+	testutil.SetGlobalDB(db)
+	srv := setupDiscoveryService(db)
+
+	db.Create(&model.User{ID: 1, Nickname: "Fresh", Phone: "fresh_phone", Email: "fresh@test.com", Status: 1})
+	db.Create(&model.User{ID: 2, Nickname: "Stale", Phone: "stale_phone", Email: "stale@test.com", Status: 1})
+	freshTopic := &model.Topic{Name: "#Fresh", Status: 1, PostsCount: 10}
+	staleTopic := &model.Topic{Name: "#Stale", Status: 1, PostsCount: 100}
+	db.Create(freshTopic)
+	db.Create(staleTopic)
+
+	db.Create(&model.Post{UserID: 1, Content: "fresh", Status: 1, Visibility: 0, TopicIDs: "1"})
+	stale := &model.Post{UserID: 2, Content: "stale", Status: 1, Visibility: 0, TopicIDs: "2", CreatedAt: time.Now().Add(-48 * time.Hour)}
+	db.Create(stale)
+
+	day, err := srv.GetHotRanking("day")
+	if err != nil {
+		t.Fatalf("get daily ranking failed: %v", err)
+	}
+	if len(day.Posts) != 1 || day.Posts[0].Content != "fresh" {
+		t.Errorf("daily posts should contain only fresh post, got %+v", day.Posts)
+	}
+	if len(day.Users) != 1 || day.Users[0].ID != 1 {
+		t.Errorf("daily users should contain only user 1, got %+v", day.Users)
+	}
+	if len(day.Topics) != 1 || day.Topics[0].ID != freshTopic.ID {
+		t.Errorf("daily topics should contain only fresh topic, got %+v", day.Topics)
+	}
+
+	week, err := srv.GetHotRanking("week")
+	if err != nil {
+		t.Fatalf("get weekly ranking failed: %v", err)
+	}
+	if len(week.Posts) != 2 {
+		t.Errorf("weekly posts should contain both posts, got %d", len(week.Posts))
+	}
+	if len(week.Users) != 2 {
+		t.Errorf("weekly users should contain both users, got %d", len(week.Users))
+	}
+	if len(week.Topics) != 2 {
+		t.Errorf("weekly topics should contain both topics, got %d", len(week.Topics))
+	}
 }
 
 func TestDiscoveryServiceTagCloud(t *testing.T) {

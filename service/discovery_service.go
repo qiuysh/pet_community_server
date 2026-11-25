@@ -15,6 +15,7 @@ import (
 	"pet-community/model"
 	"pet-community/repository"
 	"pet-community/types"
+	"pet-community/utils"
 
 	"gorm.io/gorm"
 )
@@ -579,35 +580,46 @@ func (s *DiscoveryService) GetHotRanking(period string) (*types.RankingResponse,
 		Topics: make([]types.RankingTopic, 0),
 	}
 
+	// 每块查询各写独立的 error 槽位；wg.Wait 建立 happens-before，无需额外同步。
+	// 查询失败必须上报，否则会被当成「该时段无数据」，前端展示误导性空态。
+	errs := make([]error, 3)
 	wg.Add(3)
 
 	go func() {
 		defer wg.Done()
-		posts, _ := s.getPostRanking(period, 20)
+		posts, err := s.getPostRanking(period, 20)
+		errs[0] = err
 		result.Posts = posts
 	}()
 
 	go func() {
 		defer wg.Done()
-		users, _ := s.getUserRanking(period, 20)
+		users, err := s.getUserRanking(period, 20)
+		errs[1] = err
 		result.Users = users
 	}()
 
 	go func() {
 		defer wg.Done()
-		topics, _ := s.getTopicRanking(period, 20)
+		topics, err := s.getTopicRanking(period, 20)
+		errs[2] = err
 		result.Topics = topics
 	}()
 
 	wg.Wait()
+	for _, err := range errs {
+		if err != nil {
+			utils.LogError(err, "DiscoveryService.GetHotRanking")
+			return nil, err
+		}
+	}
 	cache.SetRanking(period, result)
 	return result, nil
 }
 
-func (s *DiscoveryService) getPostRanking(period string, limit int) ([]types.RankingPost, error) {
-	var posts []model.Post
+// rankingSince 把榜单周期换算成起始时间；非法值按日榜处理，与 GetHotRanking 的 period 归一保持一致。
+func rankingSince(period string) time.Time {
 	var duration time.Duration
-
 	switch period {
 	case "week":
 		duration = 7 * 24 * time.Hour
@@ -616,8 +628,12 @@ func (s *DiscoveryService) getPostRanking(period string, limit int) ([]types.Ran
 	default:
 		duration = 24 * time.Hour
 	}
+	return time.Now().Add(-duration)
+}
 
-	since := time.Now().Add(-duration)
+func (s *DiscoveryService) getPostRanking(period string, limit int) ([]types.RankingPost, error) {
+	var posts []model.Post
+	since := rankingSince(period)
 
 	if err := config.DB.Where("status = 1 AND visibility = 0 AND created_at >= ?", since).
 		Order("(likes_count + comments_count * 2 + shares_count * 3) DESC").
@@ -649,8 +665,22 @@ func (s *DiscoveryService) getPostRanking(period string, limit int) ([]types.Ran
 }
 
 func (s *DiscoveryService) getUserRanking(period string, limit int) ([]types.RankingUser, error) {
-	users, err := s.userRepo.FindActiveUsers(limit)
-	if err != nil {
+	// 周期榜：只纳入时段内发过公开动态的用户，否则切换日/周/月时用户榜不变。
+	var userIDs []uint
+	// 取窗口内动态热度最高的若干候选，避免活跃用户多时全量扫描。
+	const userCandidateLimit = 100
+	if err := config.DB.Table("posts").
+		Where("status = 1 AND visibility = 0 AND created_at >= ?", rankingSince(period)).
+		Group("user_id").Order("SUM(likes_count + comments_count * 2 + shares_count * 3) DESC").
+		Limit(userCandidateLimit).Pluck("user_id", &userIDs).Error; err != nil {
+		return nil, err
+	}
+	if len(userIDs) == 0 {
+		return []types.RankingUser{}, nil
+	}
+
+	var users []model.User
+	if err := config.DB.Where("status = 1 AND id IN ?", userIDs).Find(&users).Error; err != nil {
 		return nil, err
 	}
 
@@ -670,11 +700,43 @@ func (s *DiscoveryService) getUserRanking(period string, limit int) ([]types.Ran
 			HotScore:       hotScore,
 		})
 	}
+	sort.Slice(result, func(i, j int) bool { return result[i].HotScore > result[j].HotScore })
+	if len(result) > limit {
+		result = result[:limit]
+	}
 	return result, nil
 }
 
 func (s *DiscoveryService) getTopicRanking(period string, limit int) ([]types.RankingTopic, error) {
-	topics, _, err := s.topicRepo.List("", 1, limit)
+	// 周期榜：只纳入时段内被公开动态讨论过的话题，与动态榜同一时间窗。
+	var rawTopicIDs []string
+	// 只扫描窗口内热度靠前的有限帖子，避免话题讨论量大时无界查询。
+	const topicCandidateLimit = 500
+	if err := config.DB.Model(&model.Post{}).
+		Where("status = 1 AND visibility = 0 AND created_at >= ? AND topic_ids <> ''", rankingSince(period)).
+		Order("(likes_count + comments_count * 2 + shares_count * 3) DESC").Limit(topicCandidateLimit).
+		Pluck("topic_ids", &rawTopicIDs).Error; err != nil {
+		return nil, err
+	}
+
+	idSet := make(map[uint]struct{})
+	for _, raw := range rawTopicIDs {
+		for _, idStr := range strings.Split(raw, ",") {
+			id, err := strconv.ParseUint(strings.TrimSpace(idStr), 10, 32)
+			if err == nil && id > 0 {
+				idSet[uint(id)] = struct{}{}
+			}
+		}
+	}
+	if len(idSet) == 0 {
+		return []types.RankingTopic{}, nil
+	}
+
+	ids := make([]uint, 0, len(idSet))
+	for id := range idSet {
+		ids = append(ids, id)
+	}
+	topics, err := s.topicRepo.GetByIDs(ids)
 	if err != nil {
 		return nil, err
 	}
@@ -690,6 +752,10 @@ func (s *DiscoveryService) getTopicRanking(period string, limit int) ([]types.Ra
 			PostsCount:  topic.PostsCount,
 			HotScore:    hotScore,
 		})
+	}
+	sort.Slice(result, func(i, j int) bool { return result[i].HotScore > result[j].HotScore })
+	if len(result) > limit {
+		result = result[:limit]
 	}
 	return result, nil
 }
