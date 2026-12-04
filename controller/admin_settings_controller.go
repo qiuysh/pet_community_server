@@ -20,10 +20,10 @@ func NewAdminSettingsController(adminService *service.AdminConfigService) *Admin
 // ========= 站点配置 =========
 
 type UpdateSiteConfigRequest struct {
-	SiteName        string `json:"siteName"`
-	SiteLogo        string `json:"siteLogo"`
-	SiteDescription string `json:"siteDescription"`
-	SiteICP         string `json:"siteICP"`
+	SiteName        string `json:"siteName" binding:"required,max=100"`
+	SiteLogo        string `json:"siteLogo" binding:"omitempty,url"`
+	SiteDescription string `json:"siteDescription" binding:"max=500"`
+	SiteICP         string `json:"siteICP" binding:"max=50"`
 }
 
 // SiteConfigResponse 与前端 SiteConfig 对齐（camelCase）
@@ -116,15 +116,15 @@ func (c *AdminSettingsController) UpdateAuditConfig(ctx *gin.Context) {
 // ========= 敏感词 =========
 
 type AddSensitiveWordRequest struct {
-	Word        string `json:"word"`
-	ReplaceWith string `json:"replaceWith"`
-	Category    string `json:"category"`
+	Word        string `json:"word" binding:"required,max=100"`
+	ReplaceWith string `json:"replaceWith" binding:"max=100"`
+	Category    string `json:"category" binding:"max=50"`
 }
 
 type UpdateSensitiveWordRequest struct {
-	Word        string `json:"word"`
-	ReplaceWith string `json:"replaceWith"`
-	Category    string `json:"category"`
+	Word        string `json:"word" binding:"required,max=100"`
+	ReplaceWith string `json:"replaceWith" binding:"max=100"`
+	Category    string `json:"category" binding:"max=50"`
 }
 
 func (c *AdminSettingsController) GetSensitiveWords(ctx *gin.Context) {
