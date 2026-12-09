@@ -5,6 +5,7 @@ import (
 
 	"pet-community/service"
 	"pet-community/types"
+	"pet-community/utils"
 
 	"github.com/gin-gonic/gin"
 )
@@ -39,8 +40,22 @@ type BatchReviewRequest struct {
 
 func (c *AdminReviewController) GetPendingReviews(ctx *gin.Context) {
 	reviewType := ctx.Query("type")
+	categoryID, err := ParseIntQueryDefault(ctx, "categoryId", 0)
+	if err != nil || categoryID < 0 {
+		utils.RespondError(ctx, types.CodeParamError, "分类参数无效")
+		return
+	}
+	if categoryID > 0 && reviewType != "topic" {
+		utils.RespondError(ctx, types.CodeParamError, "分类筛选仅适用于话题")
+		return
+	}
 	page, pageSize := ParsePageQuery(ctx, 100)
-	result, err := c.adminService.GetPendingReviews(reviewType, page, pageSize)
+	result, err := c.adminService.GetPendingReviews(types.PendingReviewQuery{
+		ReviewType: reviewType,
+		CategoryID: uint(categoryID),
+		Page:       page,
+		PageSize:   pageSize,
+	})
 	if err != nil {
 		ctx.JSON(200, types.ErrorResponse(types.CodeSystemError, err.Error()))
 		return

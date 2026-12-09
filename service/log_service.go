@@ -106,4 +106,3 @@ func (s *LogService) ExportLogs(userID uint, actionType, targetType string, star
 	writer.Flush()
 	return []byte(builder.String()), nil
 }
-

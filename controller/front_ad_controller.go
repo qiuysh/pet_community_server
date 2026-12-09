@@ -27,10 +27,10 @@ func NewFrontAdController(adService *service.AdService) *FrontAdController {
 
 // allowedAdLocations 与前端 AdLocation 类型保持一致,避免拼写漂移。
 var allowedAdLocations = map[string]bool{
-	"home_banner":     true,
-	"splash":          true,
-	"detail_sidebar":  true,
-	"topic_banner":    true,
+	"home_banner":    true,
+	"splash":         true,
+	"detail_sidebar": true,
+	"topic_banner":   true,
 }
 
 // ListActiveAds GET /api/v1/ads?location=home_banner

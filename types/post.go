@@ -40,11 +40,11 @@ type PostInfo struct {
 	CommentsCount  int         `json:"commentsCount"`
 	SharesCount    int         `json:"sharesCount"`
 	FavoritesCount int         `json:"favoritesCount"`
-	IsPinned       int        `json:"isPinned"`
-	IsFeatured     int        `json:"isFeatured"`
+	IsPinned       int         `json:"isPinned"`
+	IsFeatured     int         `json:"isFeatured"`
 	IsLiked        bool        `json:"isLiked"`
 	IsFavorited    bool        `json:"isFavorited"`
-	Status         int        `json:"status"`
+	Status         int         `json:"status"`
 	PublishAt      string      `json:"publishAt,omitempty"`
 	CreatedAt      string      `json:"createdAt"`
 }

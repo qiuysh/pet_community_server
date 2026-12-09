@@ -4,9 +4,9 @@ import (
 	"testing"
 
 	"pet-community/cache"
+	"pet-community/model"
 	"pet-community/service"
 	"pet-community/tests/testutil"
-	"pet-community/model"
 	"time"
 )
 

@@ -24,11 +24,11 @@ type RedisConfig struct {
 
 // RateLimitConfig 限流配置
 type RateLimitConfig struct {
-	Enabled           bool `yaml:"enabled"`
-	PerIPPerRoute     int  `yaml:"per_ip_per_route"`     // 单 IP 单路由，默认 100/分钟
-	PerIPGlobal       int  `yaml:"per_ip_global"`        // 单 IP 全局，默认 500/分钟
-	PerUserPerRoute   int  `yaml:"per_user_per_route"`   // 单用户单路由，默认 100/分钟
-	WindowSeconds     int  `yaml:"window_seconds"`       // 窗口秒数，默认 60
+	Enabled         bool `yaml:"enabled"`
+	PerIPPerRoute   int  `yaml:"per_ip_per_route"`   // 单 IP 单路由，默认 100/分钟
+	PerIPGlobal     int  `yaml:"per_ip_global"`      // 单 IP 全局，默认 500/分钟
+	PerUserPerRoute int  `yaml:"per_user_per_route"` // 单用户单路由，默认 100/分钟
+	WindowSeconds   int  `yaml:"window_seconds"`     // 窗口秒数，默认 60
 }
 
 // InitRedis 按配置初始化 Redis；enabled=false 时跳过

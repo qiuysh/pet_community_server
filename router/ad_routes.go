@@ -11,9 +11,10 @@ import (
 // 不挂 AuthMiddleware,访客亦可调用。
 //
 // 路由:
-//   GET    /api/v1/ads?location=home_banner  获取生效中的广告
-//   POST   /api/v1/ads/:id/view              上报曝光 PV
-//   POST   /api/v1/ads/:id/click             上报点击
+//
+//	GET    /api/v1/ads?location=home_banner  获取生效中的广告
+//	POST   /api/v1/ads/:id/view              上报曝光 PV
+//	POST   /api/v1/ads/:id/click             上报点击
 func SetupAdRoutes(r *gin.RouterGroup, frontAdController *controller.FrontAdController) {
 	ads := r.Group("/ads")
 	{

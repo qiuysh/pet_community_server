@@ -9,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
+	"pet-community/config"
 	"pet-community/controller"
 	"pet-community/model"
 	"pet-community/repository"
@@ -22,6 +23,8 @@ type siteConfigPayload struct {
 	SiteLogo        string `json:"siteLogo"`
 	SiteDescription string `json:"siteDescription"`
 	SiteICP         string `json:"siteICP"`
+	MapTileURL      string `json:"mapTileUrl"`
+	MapAttribution  string `json:"mapAttribution"`
 }
 
 type siteConfigEnvelope struct {
@@ -35,7 +38,10 @@ func setupSiteController(t *testing.T) (*gin.Engine, *gorm.DB, *service.AdminCon
 	db := testutil.SetupTestDB(t)
 	adminRepo := repository.NewAdminRepository(db)
 	configSvc := service.NewAdminConfigService(adminRepo)
-	siteCtrl := controller.NewSiteController(configSvc)
+	siteCtrl := controller.NewSiteController(configSvc, config.MapsConfig{
+		TileURL:     config.DefaultMapTileURL,
+		Attribution: config.DefaultMapAttribution,
+	})
 
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
@@ -69,6 +75,9 @@ func TestSiteController_GetSiteConfig_Empty(t *testing.T) {
 	body := requestSiteConfig(t, r)
 	if body.Data.SiteName != "" || body.Data.SiteICP != "" {
 		t.Fatalf("expected empty config, got %+v", body.Data)
+	}
+	if body.Data.MapTileURL != config.DefaultMapTileURL || body.Data.MapAttribution != config.DefaultMapAttribution {
+		t.Fatalf("map defaults missing: %+v", body.Data)
 	}
 }
 

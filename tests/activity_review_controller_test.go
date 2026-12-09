@@ -17,7 +17,7 @@ import (
 )
 
 // 回归：详情页并行拉取回顾；未发布时必须 200 + null，不可 HTTP 404
-//（前端 axios 对 404 会 toast「请求的资源不存在」）。
+// （前端 axios 对 404 会 toast「请求的资源不存在」）。
 func TestGetReview_MissingReturnsNullSuccess(t *testing.T) {
 	db := testutil.SetupTestDB(t)
 	activity := createActiveActivity(db)

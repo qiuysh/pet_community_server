@@ -139,4 +139,3 @@ func (c *AdminLogsController) ExportLogs(ctx *gin.Context) {
 	ctx.Header("Content-Disposition", "attachment; filename=behavior_logs.csv")
 	ctx.Data(200, "text/csv; charset=utf-8", data)
 }
-

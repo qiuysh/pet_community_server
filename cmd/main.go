@@ -231,7 +231,7 @@ func main() {
 	adoptController := controller.NewAdoptController(adoptService)
 
 	frontAdController := controller.NewFrontAdController(adService)
-	siteController := controller.NewSiteController(adminConfigSvc)
+	siteController := controller.NewSiteController(adminConfigSvc, config.Cfg.Maps)
 
 	uploadService := service.NewUploadService()
 	uploadController := controller.NewUploadController(uploadService)

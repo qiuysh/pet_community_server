@@ -2,39 +2,39 @@ package types
 
 // 活动信息结构
 type ActivityInfo struct {
-	ID                uint   `json:"id"`
-	Title             string `json:"title"`
-	Description       string `json:"description"`
-	Type              string `json:"type"`
-	Cover             string `json:"cover"`
-	Banner            string `json:"banner"`
-	Status            int    `json:"status"`
+	ID          uint   `json:"id"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	Type        string `json:"type"`
+	Cover       string `json:"cover"`
+	Banner      string `json:"banner"`
+	Status      int    `json:"status"`
 	// RatingAvg / RatingCount：活动星评汇总（R12）；无评价时为 0
 	RatingAvg         float64 `json:"ratingAvg"`
 	RatingCount       int64   `json:"ratingCount"`
-	StartTime         string `json:"startTime"`
-	EndTime           string `json:"endTime"`
-	Rules             string `json:"rules"`
-	Prizes            string `json:"prizes"`
-	MaxParticipants   int    `json:"maxParticipants"`
-	MaxSubmissions    int    `json:"maxSubmissions"`
-	VotesPerDay       int    `json:"votesPerDay"`
-	RequireApproval   bool   `json:"requireApproval"`
-	CreatedAt         string `json:"createdAt"`
-	UpdatedAt         string `json:"updatedAt"`
-	ParticipantsCount int    `json:"participantsCount"`
-	SubmissionsCount  int    `json:"submissionsCount"`
-	IsRegistered      bool   `json:"isRegistered"`
-	HasSubmitted      bool   `json:"hasSubmitted"`
+	StartTime         string  `json:"startTime"`
+	EndTime           string  `json:"endTime"`
+	Rules             string  `json:"rules"`
+	Prizes            string  `json:"prizes"`
+	MaxParticipants   int     `json:"maxParticipants"`
+	MaxSubmissions    int     `json:"maxSubmissions"`
+	VotesPerDay       int     `json:"votesPerDay"`
+	RequireApproval   bool    `json:"requireApproval"`
+	CreatedAt         string  `json:"createdAt"`
+	UpdatedAt         string  `json:"updatedAt"`
+	ParticipantsCount int     `json:"participantsCount"`
+	SubmissionsCount  int     `json:"submissionsCount"`
+	IsRegistered      bool    `json:"isRegistered"`
+	HasSubmitted      bool    `json:"hasSubmitted"`
 }
 
 // 创建活动请求
 type ActivityCreateRequest struct {
-	Title           string `json:"title" binding:"required,max=100"`
-	Description     string `json:"description" binding:"required,max=500"`
+	Title       string `json:"title" binding:"required,max=100"`
+	Description string `json:"description" binding:"required,max=500"`
 	// 与 DB/seed/签到门闸一致：online_vote|online_collect|offline_meet|adopt
 	// 兼容历史创建值：voting|contest|collection
-	Type string `json:"type" binding:"required,oneof=online_vote online_collect offline_meet adopt voting contest collection"`
+	Type            string `json:"type" binding:"required,oneof=online_vote online_collect offline_meet adopt voting contest collection"`
 	Cover           string `json:"cover" binding:"omitempty,max=255"`
 	Banner          string `json:"banner" binding:"omitempty,max=255"`
 	StartTime       string `json:"startTime" binding:"required"`
@@ -358,10 +358,10 @@ type ActivityRatingUpsertRequest struct {
 
 // ActivityRatingListResponse 星评列表
 type ActivityRatingListResponse struct {
-	List        []ActivityRatingInfo `json:"list"`
-	Total       int64                `json:"total"`
-	Page        int                  `json:"page"`
-	PageSize    int                  `json:"pageSize"`
-	Average     float64              `json:"average"`
-	MyRating    *ActivityRatingInfo  `json:"myRating,omitempty"`
+	List     []ActivityRatingInfo `json:"list"`
+	Total    int64                `json:"total"`
+	Page     int                  `json:"page"`
+	PageSize int                  `json:"pageSize"`
+	Average  float64              `json:"average"`
+	MyRating *ActivityRatingInfo  `json:"myRating,omitempty"`
 }

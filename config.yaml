@@ -101,3 +101,9 @@ storage:
     use_ssl: true
     # true=路径风格 https://endpoint/bucket/key（MinIO）；false=虚拟主机风格（阿里云 OSS / COS / S3）
     path_style: false
+
+# 动态定位地图瓦片：公开站点接口会下发这两个值，禁止填私密 Key
+maps:
+  # 必须含 {z}/{x}/{y} 占位符；非本机开发只允许 HTTPS
+  tile_url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+  attribution: "© OpenStreetMap contributors"

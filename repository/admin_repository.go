@@ -442,11 +442,14 @@ func (r *AdminRepository) UpdateCommentStatus(commentID uint, status int) error 
 	return r.db.Model(&model.Comment{}).Where("id = ?", commentID).Update("status", status).Error
 }
 
-// ListPendingTopics 返回待审核话题（status=0）
-func (r *AdminRepository) ListPendingTopics(page, limit int) ([]model.Topic, int64, error) {
+// ListPendingTopics 返回待审核话题（status=0）；categoryID > 0 时按分类筛选。
+func (r *AdminRepository) ListPendingTopics(page, limit int, categoryID uint) ([]model.Topic, int64, error) {
 	var topics []model.Topic
 	var total int64
 	query := r.db.Model(&model.Topic{}).Where("status = 0")
+	if categoryID > 0 {
+		query = query.Where("category_id = ?", categoryID)
+	}
 
 	if err := query.Count(&total).Error; err != nil {
 		return nil, 0, err

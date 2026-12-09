@@ -6,11 +6,11 @@ import (
 
 // Activity 活动模型
 type Activity struct {
-	ID              uint      `gorm:"primaryKey" json:"id"`
-	Title           string    `gorm:"size:100;not null" json:"title"`
-	Description     string    `gorm:"size:500;not null" json:"description"`
-	Type            string    `gorm:"size:20;not null;index" json:"type"`
-	Cover           string    `gorm:"size:255" json:"cover"`
+	ID          uint   `gorm:"primaryKey" json:"id"`
+	Title       string `gorm:"size:100;not null" json:"title"`
+	Description string `gorm:"size:500;not null" json:"description"`
+	Type        string `gorm:"size:20;not null;index" json:"type"`
+	Cover       string `gorm:"size:255" json:"cover"`
 	// Banner 活动详情顶部横幅；空则前端回落到 Cover（R12）
 	Banner          string    `gorm:"size:255" json:"banner"`
 	Status          int       `gorm:"default:0;index" json:"status"`
@@ -32,10 +32,10 @@ func (Activity) TableName() string {
 
 // Registration 活动报名模型
 type Registration struct {
-	ID         uint      `gorm:"primaryKey" json:"id"`
-	ActivityID uint      `gorm:"not null;index" json:"activityId"`
-	UserID     uint      `gorm:"not null;index" json:"userId"`
-	Status     int       `gorm:"default:0;index" json:"status"`
+	ID         uint `gorm:"primaryKey" json:"id"`
+	ActivityID uint `gorm:"not null;index" json:"activityId"`
+	UserID     uint `gorm:"not null;index" json:"userId"`
+	Status     int  `gorm:"default:0;index" json:"status"`
 	// Priority Lv8+ 报名优先排队（1=优先，0=普通）
 	Priority  int       `gorm:"default:0;index" json:"priority"`
 	Name      string    `gorm:"size:50;not null" json:"name"`

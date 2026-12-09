@@ -3,13 +3,13 @@ package cache
 import "fmt"
 
 const (
-	codeTTLSeconds     = 5 * 60
-	sendMinuteLimit    = 1
-	sendHourLimit      = 10
-	loginFailLimit     = 5
-	loginLockSeconds   = 30 * 60
-	sessionTVTTL       = 24 * 60 * 60
-	sessionDeviceTTL   = 7 * 24 * 60 * 60
+	codeTTLSeconds   = 5 * 60
+	sendMinuteLimit  = 1
+	sendHourLimit    = 10
+	loginFailLimit   = 5
+	loginLockSeconds = 30 * 60
+	sessionTVTTL     = 24 * 60 * 60
+	sessionDeviceTTL = 7 * 24 * 60 * 60
 
 	rankingTTLSeconds    = 5 * 60
 	hotKeywordTTLSeconds = 2 * 60

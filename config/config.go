@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -23,6 +24,20 @@ type Config struct {
 	Admin      AdminConfig      `yaml:"admin"`
 	ThirdParty ThirdPartyConfig `yaml:"third_party"`
 	QRCode     QRCodeConfig     `yaml:"qrcode"`
+	Maps       MapsConfig       `yaml:"maps"`
+}
+
+const (
+	// DefaultMapTileURL 默认动态定位地图瓦片地址（OSM 公开瓦片，免 Key）
+	DefaultMapTileURL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+	// DefaultMapAttribution 默认瓦片署名，随瓦片一起公开给前台
+	DefaultMapAttribution = "© OpenStreetMap contributors"
+)
+
+// MapsConfig 动态定位地图瓦片配置；会经公开站点接口下发给前台，禁止填私密 Key
+type MapsConfig struct {
+	TileURL     string `yaml:"tile_url"`
+	Attribution string `yaml:"attribution"`
 }
 
 // QRCodeConfig 活动签到二维码 HMAC 签名配置
@@ -225,6 +240,10 @@ func defaultConfig() Config {
 			WindowSeconds:   60,
 		},
 		Storage: DefaultStorageConfig(),
+		Maps: MapsConfig{
+			TileURL:     DefaultMapTileURL,
+			Attribution: DefaultMapAttribution,
+		},
 	}
 }
 
@@ -340,12 +359,57 @@ func validateConfig(cfg *Config) error {
 	if err := NormalizeStorageConfig(&cfg.Storage); err != nil {
 		return err
 	}
+	NormalizeMapsConfig(&cfg.Maps)
 	// 演示模式的 openID 由 code 派生，等同可伪造身份，只允许开发环境使用
 	if cfg.ThirdParty.DemoMode && !isDevEnv(cfg.Server.Env) {
 		log.Printf("WARN third_party.demo_mode ignored: only allowed when server.env is development")
 		cfg.ThirdParty.DemoMode = false
 	}
 	return nil
+}
+
+// NormalizeMapsConfig 校验地图瓦片配置，非法值回退默认并告警（导出便于测试）
+func NormalizeMapsConfig(cfg *MapsConfig) {
+	if strings.TrimSpace(cfg.TileURL) == "" {
+		cfg.TileURL = DefaultMapTileURL
+	}
+	if strings.TrimSpace(cfg.Attribution) == "" {
+		cfg.Attribution = DefaultMapAttribution
+	}
+	if !validMapTileURL(cfg.TileURL) {
+		log.Printf("WARN maps.tile_url invalid, fallback to default: %q", cfg.TileURL)
+		cfg.TileURL = DefaultMapTileURL
+	}
+	if len(cfg.Attribution) > 200 {
+		log.Printf("WARN maps.attribution too long, fallback to default")
+		cfg.Attribution = DefaultMapAttribution
+	}
+}
+
+func validMapTileURL(raw string) bool {
+	if !strings.Contains(raw, "{z}") || !strings.Contains(raw, "{x}") || !strings.Contains(raw, "{y}") {
+		return false
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return false
+	}
+	switch u.Scheme {
+	case "https":
+	case "http":
+		if u.Hostname() != "localhost" && u.Hostname() != "127.0.0.1" {
+			return false
+		}
+	default:
+		return false
+	}
+	for key := range u.Query() {
+		k := strings.ToLower(key)
+		if strings.Contains(k, "key") || strings.Contains(k, "token") || strings.Contains(k, "secret") || strings.Contains(k, "access_key") {
+			return false
+		}
+	}
+	return true
 }
 
 // NormalizeStorageConfig 规范化并校验存储配置（导出便于测试与复用）

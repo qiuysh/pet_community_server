@@ -209,13 +209,13 @@ func (c *FollowController) GetSecretFollowing(ctx *gin.Context) {
 	list := make([]types.FollowInfo, 0, len(users))
 	for _, u := range users {
 		list = append(list, types.FollowInfo{
-			ID:         u.ID,
-			UserID:     u.ID,
-			Nickname:   u.Nickname,
-			Avatar:     u.Avatar,
-			Signature:  u.Signature,
+			ID:          u.ID,
+			UserID:      u.ID,
+			Nickname:    u.Nickname,
+			Avatar:      u.Avatar,
+			Signature:   u.Signature,
 			IsFollowing: true,
-			IsSecret:   true, // 悄悄关注列表项均为悄悄关注（F6-02）
+			IsSecret:    true, // 悄悄关注列表项均为悄悄关注（F6-02）
 		})
 	}
 
@@ -358,9 +358,9 @@ func (c *FollowController) GetFollowStatus(ctx *gin.Context) {
 
 	utils.RespondSuccess(ctx, gin.H{
 		"isFollowing":    isFollowing,
-		"isSecret":        isSecret,
-		"isMutual":        isMutual,
-		"followersCount":  followersCount,
-		"followingCount":  followingCount,
+		"isSecret":       isSecret,
+		"isMutual":       isMutual,
+		"followersCount": followersCount,
+		"followingCount": followingCount,
 	})
 }

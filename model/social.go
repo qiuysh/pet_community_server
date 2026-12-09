@@ -118,15 +118,15 @@ func (LevelBenefit) TableName() string {
 }
 
 type NotificationSettings struct {
-	ID            uint      `gorm:"primaryKey" json:"id"`
-	UserID        uint      `gorm:"uniqueIndex:idx_notification_settings_user_id;not null" json:"userId"`
-	LikeNotify    int       `gorm:"default:1" json:"likeNotify"`
-	CommentNotify int       `gorm:"default:1" json:"commentNotify"`
-	AtNotify      int       `gorm:"default:1" json:"atNotify"`
-	FollowNotify  int       `gorm:"default:1" json:"followNotify"`
-	SystemNotify  int       `gorm:"default:1" json:"systemNotify"`
+	ID            uint `gorm:"primaryKey" json:"id"`
+	UserID        uint `gorm:"uniqueIndex:idx_notification_settings_user_id;not null" json:"userId"`
+	LikeNotify    int  `gorm:"default:1" json:"likeNotify"`
+	CommentNotify int  `gorm:"default:1" json:"commentNotify"`
+	AtNotify      int  `gorm:"default:1" json:"atNotify"`
+	FollowNotify  int  `gorm:"default:1" json:"followNotify"`
+	SystemNotify  int  `gorm:"default:1" json:"systemNotify"`
 	// MessageNotify 私信提醒开关（N8-07）：关闭后不做实时推送；消息仍入库并计未读
-	MessageNotify int       `gorm:"default:1" json:"messageNotify"`
+	MessageNotify int `gorm:"default:1" json:"messageNotify"`
 	// SecurityNotify 安全提醒（R4）：关闭后不发新设备登录通知
 	SecurityNotify int       `gorm:"default:1" json:"securityNotify"`
 	CreatedAt      time.Time `gorm:"autoCreateTime" json:"createdAt"`

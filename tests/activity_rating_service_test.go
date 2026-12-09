@@ -26,12 +26,12 @@ func TestActivityRating_UpsertRequiresEndedAndApprovedRegistration(t *testing.T)
 
 	// 进行中：不可评
 	active := &model.Activity{
-		Title:     "Ongoing",
+		Title:       "Ongoing",
 		Description: "d",
-		Type:      "offline_meet",
-		Status:    1,
-		StartTime: time.Now().Add(-2 * time.Hour),
-		EndTime:   time.Now().Add(2 * time.Hour),
+		Type:        "offline_meet",
+		Status:      1,
+		StartTime:   time.Now().Add(-2 * time.Hour),
+		EndTime:     time.Now().Add(2 * time.Hour),
 	}
 	if err := db.Create(active).Error; err != nil {
 		t.Fatalf("create activity: %v", err)

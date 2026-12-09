@@ -18,9 +18,9 @@ func NewAdminNotificationController(adminService *service.AdminNotificationServi
 }
 
 type CreateNotificationRequest struct {
-	Title      string  `json:"title" binding:"required"`
-	Content    string  `json:"content" binding:"required"`
-	Type       int     `json:"type" binding:"required,oneof=1 2 3"`
+	Title   string `json:"title" binding:"required"`
+	Content string `json:"content" binding:"required"`
+	Type    int    `json:"type" binding:"required,oneof=1 2 3"`
 	// TargetType 用指针：0=全部用户 是合法值，int+required 会把 0 当成未传
 	TargetType *int    `json:"targetType" binding:"required,oneof=0 1 2"`
 	TargetIDs  []uint  `json:"targetIds,omitempty"`
@@ -28,9 +28,9 @@ type CreateNotificationRequest struct {
 }
 
 type UpdateNotificationRequest struct {
-	Title      string  `json:"title"`
-	Content    string  `json:"content"`
-	Type       int     `json:"type,omitempty" binding:"omitempty,oneof=1 2 3"`
+	Title   string `json:"title"`
+	Content string `json:"content"`
+	Type    int    `json:"type,omitempty" binding:"omitempty,oneof=1 2 3"`
 	// 同 Create：允许显式传 0（全部用户）
 	TargetType *int    `json:"targetType" binding:"omitempty,oneof=0 1 2"`
 	TargetIDs  []uint  `json:"targetIds,omitempty"`

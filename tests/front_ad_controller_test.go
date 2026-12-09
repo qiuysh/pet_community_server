@@ -98,8 +98,8 @@ func TestFrontAdController_ListActiveAds_OK(t *testing.T) {
 		t.Fatalf("status: %d", rec.Code)
 	}
 	var resp struct {
-		Code int                            `json:"code"`
-		Data []types.AdvertisementResponse  `json:"data"`
+		Code int                           `json:"code"`
+		Data []types.AdvertisementResponse `json:"data"`
 	}
 	_ = json.Unmarshal(rec.Body.Bytes(), &resp)
 	if resp.Code != types.CodeSuccess {

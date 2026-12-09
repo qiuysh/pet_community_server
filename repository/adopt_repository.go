@@ -280,5 +280,3 @@ func (r *AdoptionFollowUpRepository) ListByApplication(applicationID uint, page,
 
 	return followUps, total, nil
 }
-
-

@@ -26,36 +26,36 @@ type DistributionData struct {
 }
 
 type DashboardSummary struct {
-	TotalUsers               int     `json:"totalUsers"`
-	TodayNewUsers            int     `json:"todayNewUsers"`
-	YesterdayNewUsers        int     `json:"yesterdayNewUsers"`
-	TodayActiveUsers         int     `json:"todayActiveUsers"`
-	YesterdayActiveUsers     int     `json:"yesterdayActiveUsers"`
-	TotalPosts               int     `json:"totalPosts"`
-	TodayPosts               int     `json:"todayPosts"`
-	YesterdayPosts           int     `json:"yesterdayPosts"`
-	TodayLikes               int     `json:"todayLikes"`
-	YesterdayLikes           int     `json:"yesterdayLikes"`
-	TodayComments            int     `json:"todayComments"`
-	YesterdayComments        int     `json:"yesterdayComments"`
-	TodayFavorites           int     `json:"todayFavorites"`
-	YesterdayFavorites       int     `json:"yesterdayFavorites"`
-	TodayShares              int     `json:"todayShares"`
-	YesterdayShares          int     `json:"yesterdayShares"`
-	TodayRegistrations       int     `json:"todayRegistrations"`
-	YesterdayRegistrations   int     `json:"yesterdayRegistrations"`
-	TodayVotes               int     `json:"todayVotes"`
-	YesterdayVotes           int     `json:"yesterdayVotes"`
-	PendingReviews           int     `json:"pendingReviews"`
-	PendingRegistrations     int     `json:"pendingRegistrations"`
-	PendingAdoptions         int     `json:"pendingAdoptions"`
-	TotalPets                int     `json:"totalPets"`
-	TotalLikes               int     `json:"totalLikes"`
-	OngoingActivities        int     `json:"ongoingActivities"`
-	OngoingLostPets          int     `json:"ongoingLostPets"`
-	AdTotalViews             int     `json:"adTotalViews"`
-	AdTotalClicks            int     `json:"adTotalClicks"`
-	ReportHandleRate         float64 `json:"reportHandleRate"`
+	TotalUsers             int     `json:"totalUsers"`
+	TodayNewUsers          int     `json:"todayNewUsers"`
+	YesterdayNewUsers      int     `json:"yesterdayNewUsers"`
+	TodayActiveUsers       int     `json:"todayActiveUsers"`
+	YesterdayActiveUsers   int     `json:"yesterdayActiveUsers"`
+	TotalPosts             int     `json:"totalPosts"`
+	TodayPosts             int     `json:"todayPosts"`
+	YesterdayPosts         int     `json:"yesterdayPosts"`
+	TodayLikes             int     `json:"todayLikes"`
+	YesterdayLikes         int     `json:"yesterdayLikes"`
+	TodayComments          int     `json:"todayComments"`
+	YesterdayComments      int     `json:"yesterdayComments"`
+	TodayFavorites         int     `json:"todayFavorites"`
+	YesterdayFavorites     int     `json:"yesterdayFavorites"`
+	TodayShares            int     `json:"todayShares"`
+	YesterdayShares        int     `json:"yesterdayShares"`
+	TodayRegistrations     int     `json:"todayRegistrations"`
+	YesterdayRegistrations int     `json:"yesterdayRegistrations"`
+	TodayVotes             int     `json:"todayVotes"`
+	YesterdayVotes         int     `json:"yesterdayVotes"`
+	PendingReviews         int     `json:"pendingReviews"`
+	PendingRegistrations   int     `json:"pendingRegistrations"`
+	PendingAdoptions       int     `json:"pendingAdoptions"`
+	TotalPets              int     `json:"totalPets"`
+	TotalLikes             int     `json:"totalLikes"`
+	OngoingActivities      int     `json:"ongoingActivities"`
+	OngoingLostPets        int     `json:"ongoingLostPets"`
+	AdTotalViews           int     `json:"adTotalViews"`
+	AdTotalClicks          int     `json:"adTotalClicks"`
+	ReportHandleRate       float64 `json:"reportHandleRate"`
 }
 
 // DashboardOverview 驾驶舱概览响应（实时指标 + 近 7 日双趋势）
@@ -88,6 +88,15 @@ type AdminResponse struct {
 	Status    int    `json:"status"`
 	CreatedAt string `json:"createdAt"`
 	UpdatedAt string `json:"updatedAt"`
+}
+
+// PendingReviewQuery 待审核列表查询条件。
+// CategoryID 仅对话题生效，0 表示不按分类筛选。
+type PendingReviewQuery struct {
+	ReviewType string
+	CategoryID uint
+	Page       int
+	PageSize   int
 }
 
 // ReviewContent 待审核内容

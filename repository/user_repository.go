@@ -257,5 +257,3 @@ func (r *UserRepository) FindActiveUsers(limit int) ([]model.User, error) {
 	}
 	return users, nil
 }
-
-

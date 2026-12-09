@@ -109,12 +109,13 @@ func (s *AdminReviewService) FeaturePost(postID uint, featured int, adminID uint
 	return s.adminRepo.CreateOperationLog(log)
 }
 
-func (s *AdminReviewService) GetPendingReviews(reviewType string, page, pageSize int) (*types.ReviewListResponse, error) {
+func (s *AdminReviewService) GetPendingReviews(req types.PendingReviewQuery) (*types.ReviewListResponse, error) {
+	reviewType := req.ReviewType
 	contents := make([]types.ReviewContent, 0)
 	var total int64
 
 	if reviewType == "post" || reviewType == "" {
-		posts, postTotal, err := s.adminRepo.ListPendingPosts(page, pageSize)
+		posts, postTotal, err := s.adminRepo.ListPendingPosts(req.Page, req.PageSize)
 		if err != nil {
 			return nil, err
 		}
@@ -143,7 +144,7 @@ func (s *AdminReviewService) GetPendingReviews(reviewType string, page, pageSize
 	}
 
 	if reviewType == "comment" || reviewType == "" {
-		comments, commentTotal, err := s.adminRepo.ListPendingComments(page, pageSize)
+		comments, commentTotal, err := s.adminRepo.ListPendingComments(req.Page, req.PageSize)
 		if err != nil {
 			return nil, err
 		}
@@ -173,7 +174,7 @@ func (s *AdminReviewService) GetPendingReviews(reviewType string, page, pageSize
 	}
 
 	if reviewType == "topic" || reviewType == "" {
-		topics, topicTotal, err := s.adminRepo.ListPendingTopics(page, pageSize)
+		topics, topicTotal, err := s.adminRepo.ListPendingTopics(req.Page, req.PageSize, req.CategoryID)
 		if err != nil {
 			return nil, err
 		}
@@ -212,8 +213,8 @@ func (s *AdminReviewService) GetPendingReviews(reviewType string, page, pageSize
 	return &types.ReviewListResponse{
 		List:  contents,
 		Total: total,
-		Page:  page,
-		Size:  pageSize,
+		Page:  req.Page,
+		Size:  req.PageSize,
 	}, nil
 }
 

@@ -85,8 +85,6 @@ func (r *ActivityRepository) GetActiveActivities(limit int) ([]model.Activity, e
 	return activities, nil
 }
 
-
-
 // RegistrationRepository 报名仓储
 type RegistrationRepository struct {
 	db *gorm.DB
@@ -267,8 +265,6 @@ func (r *SubmissionRepository) SetAward(id uint, isAwarded bool, awardLevel stri
 		"award_level": awardLevel,
 	}).Error
 }
-
-
 
 // VoteRepository 投票仓储
 type VoteRepository struct {
@@ -451,8 +447,6 @@ func (r *SignInRepository) CountByActivity(activityID uint) (int64, error) {
 	return count, nil
 }
 
-
-
 // ActivityAlbumRepository 活动相册仓储
 type ActivityAlbumRepository struct {
 	db *gorm.DB
@@ -631,4 +625,3 @@ func (r *ActivityRatingRepository) AggregateByActivity(activityID uint) (avg flo
 	}
 	return row.Avg, row.Count, nil
 }
-
