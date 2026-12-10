@@ -2,6 +2,7 @@ package utils
 
 import (
 	"testing"
+	"time"
 
 	"pet-community/config"
 )
@@ -58,6 +59,25 @@ func TestParseToken(t *testing.T) {
 		_, err := ParseToken("invalid-token")
 		if err == nil {
 			t.Error("expected error for invalid token")
+		}
+	})
+
+	t.Run("ttl follows config", func(t *testing.T) {
+		old := config.Cfg.JWT.AdminTokenTTLHours
+		config.Cfg.JWT.AdminTokenTTLHours = 6
+		defer func() { config.Cfg.JWT.AdminTokenTTLHours = old }()
+
+		token, err := GenerateToken(1, "admin", "super_admin")
+		if err != nil {
+			t.Fatalf("generate token failed: %v", err)
+		}
+		claims, err := ParseToken(token)
+		if err != nil {
+			t.Fatalf("parse token failed: %v", err)
+		}
+		delta := time.Until(claims.ExpiresAt.Time)
+		if delta < 5*time.Hour || delta > 6*time.Hour {
+			t.Errorf("expected ~6h TTL, got %v", delta)
 		}
 	})
 

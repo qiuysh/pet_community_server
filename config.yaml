@@ -50,6 +50,11 @@ database:
 
 jwt:
   secret: sdiak0i5u2y34yr845093u3u1237r545454503i4023i4
+  # 令牌有效期（单位：小时）；留空或 <=0 用内置默认值
+  admin_token_ttl_hours: 24            # 后台管理员 token（默认 24h）
+  user_access_ttl_hours: 24            # 前台用户 access token（默认 24h）
+  user_refresh_ttl_hours: 2            # 前台 refresh token，未记住（默认 2h）
+  user_refresh_remember_ttl_hours: 168 # 前台 refresh token，勾选记住（默认 168h=7d）
 
 # 活动签到二维码 HMAC 密钥（生产务必单独配置并轮换；留空则启动随机生成并告警）
 qrcode:

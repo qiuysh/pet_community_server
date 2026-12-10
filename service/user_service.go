@@ -851,7 +851,7 @@ func GenerateUserToken(userID uint, tokenVersion int, deviceID string, remember 
 		"type":    "access",
 		"tv":      tokenVersion,
 		"did":     deviceID,
-		"exp":     time.Now().Add(24 * time.Hour).Unix(),
+		"exp":     time.Now().Add(config.Cfg.JWT.UserAccessTTL()).Unix(),
 		"iat":     time.Now().Unix(),
 	}
 	accessToken := jwt.NewWithClaims(jwt.SigningMethodHS256, accessClaims)
@@ -860,10 +860,7 @@ func GenerateUserToken(userID uint, tokenVersion int, deviceID string, remember 
 		return "", "", err
 	}
 
-	refreshTTL := 2 * time.Hour
-	if remember {
-		refreshTTL = 7 * 24 * time.Hour
-	}
+	refreshTTL := config.Cfg.JWT.UserRefreshTTL(remember)
 	refreshClaims := jwt.MapClaims{
 		"user_id":  userID,
 		"type":     "refresh",

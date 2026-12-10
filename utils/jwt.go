@@ -24,7 +24,7 @@ func GenerateToken(userID uint, username, role string) (string, error) {
 		Role:     role,
 		Type:     "admin",
 		RegisteredClaims: jwt.RegisteredClaims{
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(config.Cfg.JWT.AdminTokenTTL())),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
 		},
 	}

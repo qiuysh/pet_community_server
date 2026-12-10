@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"gopkg.in/yaml.v3"
 )
@@ -187,9 +188,51 @@ type DatabaseConfig struct {
 	DBName   string `yaml:"database"`
 }
 
-// JWTConfig JWT 配置
+// JWTConfig JWT 配置。
+// TTL 字段单位均为小时；未配置或 <=0 时回退到内置默认值（见 AdminTokenTTL 等方法）。
 type JWTConfig struct {
 	Secret string `yaml:"secret"`
+	// AdminTokenTTLHours 后台管理员令牌有效期，默认 24h
+	AdminTokenTTLHours int `yaml:"admin_token_ttl_hours"`
+	// UserAccessTTLHours 前台用户 Access Token 有效期，默认 24h
+	UserAccessTTLHours int `yaml:"user_access_ttl_hours"`
+	// UserRefreshTTLHours 前台用户 Refresh Token 有效期（未勾选记住），默认 2h
+	UserRefreshTTLHours int `yaml:"user_refresh_ttl_hours"`
+	// UserRefreshRememberTTLHours 勾选记住时的 Refresh Token 有效期，默认 168h（7d）
+	UserRefreshRememberTTLHours int `yaml:"user_refresh_remember_ttl_hours"`
+}
+
+const (
+	defaultAdminTokenTTLHours          = 24
+	defaultUserAccessTTLHours          = 24
+	defaultUserRefreshTTLHours         = 2
+	defaultUserRefreshRememberTTLHours = 168
+)
+
+// AdminTokenTTL 返回后台管理员令牌有效期
+func (c JWTConfig) AdminTokenTTL() time.Duration {
+	return tokenTTL(c.AdminTokenTTLHours, defaultAdminTokenTTLHours)
+}
+
+// UserAccessTTL 返回前台用户 Access Token 有效期
+func (c JWTConfig) UserAccessTTL() time.Duration {
+	return tokenTTL(c.UserAccessTTLHours, defaultUserAccessTTLHours)
+}
+
+// UserRefreshTTL 返回前台用户 Refresh Token 有效期；remember 决定使用长期档位
+func (c JWTConfig) UserRefreshTTL(remember bool) time.Duration {
+	if remember {
+		return tokenTTL(c.UserRefreshRememberTTLHours, defaultUserRefreshRememberTTLHours)
+	}
+	return tokenTTL(c.UserRefreshTTLHours, defaultUserRefreshTTLHours)
+}
+
+// tokenTTL 将小时数转为 Duration，<=0 时回退默认值（兼容直接构造 Config 的测试与旧配置）
+func tokenTTL(hours, fallback int) time.Duration {
+	if hours <= 0 {
+		hours = fallback
+	}
+	return time.Duration(hours) * time.Hour
 }
 
 // SchedulerConfig 定制/定时任务 cron（含秒字段，配合 cron.WithSeconds）
@@ -216,7 +259,11 @@ func defaultConfig() Config {
 			DBName:   "pet_community",
 		},
 		JWT: JWTConfig{
-			Secret: "pet-community-secret-key",
+			Secret:                      "pet-community-secret-key",
+			AdminTokenTTLHours:          defaultAdminTokenTTLHours,
+			UserAccessTTLHours:          defaultUserAccessTTLHours,
+			UserRefreshTTLHours:         defaultUserRefreshTTLHours,
+			UserRefreshRememberTTLHours: defaultUserRefreshRememberTTLHours,
 		},
 		Scheduler: SchedulerConfig{
 			StatsCron:            "0 0 2 * * *",
@@ -332,6 +379,10 @@ func validateConfig(cfg *Config) error {
 	}
 	if len(cfg.JWT.Secret) < 16 {
 		return fmt.Errorf("jwt.secret length must be >= 16")
+	}
+	if cfg.JWT.AdminTokenTTLHours < 0 || cfg.JWT.UserAccessTTLHours < 0 ||
+		cfg.JWT.UserRefreshTTLHours < 0 || cfg.JWT.UserRefreshRememberTTLHours < 0 {
+		return fmt.Errorf("jwt ttl hours must be >= 0")
 	}
 	if cfg.Scheduler.StatsCron == "" || cfg.Scheduler.NotificationCron == "" || cfg.Scheduler.ScheduledPostCron == "" {
 		return fmt.Errorf("scheduler cron expressions must not be empty")
