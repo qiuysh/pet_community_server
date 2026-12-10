@@ -49,6 +49,9 @@ func TestParseToken(t *testing.T) {
 		if claims.Role != "admin" {
 			t.Errorf("expected role 'admin', got %s", claims.Role)
 		}
+		if claims.Type != "admin" {
+			t.Errorf("expected type 'admin', got %q", claims.Type)
+		}
 	})
 
 	t.Run("invalid token", func(t *testing.T) {

@@ -12,6 +12,8 @@ type Claims struct {
 	Username string `json:"username"`
 	AdminID  uint64 `json:"admin_id"`
 	Role     string `json:"role"`
+	// Type 标记后台令牌，与前台用户令牌（type=access）区分；omitempty 兼容存量令牌。
+	Type string `json:"type,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -20,6 +22,7 @@ func GenerateToken(userID uint, username, role string) (string, error) {
 		Username: username,
 		AdminID:  uint64(userID),
 		Role:     role,
+		Type:     "admin",
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),

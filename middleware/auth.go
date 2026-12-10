@@ -1,12 +1,16 @@
 package middleware
 
 import (
+	"errors"
+	"pet-community/config"
+	"pet-community/model"
 	"pet-community/service"
 	"pet-community/types"
 	"pet-community/utils"
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 func UserAuthMiddleware() gin.HandlerFunc {
@@ -91,9 +95,44 @@ func AuthMiddleware() gin.HandlerFunc {
 			return
 		}
 
+		// 前后台共用 JWT secret：前台 token 也能通过验签，必须在此挡住，
+		// 否则未挂 RequireRole 的后台查询接口会被普通用户读到。
+		if claims.Type != "" && claims.Type != "admin" {
+			utils.RespondError(ctx, types.CodeUnauthorized, "未授权")
+			ctx.Abort()
+			return
+		}
+		if claims.AdminID == 0 || !IsKnownAdminRole(claims.Role) {
+			utils.RespondError(ctx, types.CodeUnauthorized, "未授权")
+			ctx.Abort()
+			return
+		}
+
 		ctx.Set("admin_id", claims.AdminID)
-		ctx.Set("username", claims.Username)
-		ctx.Set("role", claims.Role)
+		// 以库内状态与角色为准：禁用、改角色、删除账号后旧 token 立即失效，
+		// 不需要新增表字段或依赖 Redis 版本号。
+		if config.DB != nil {
+			var admin model.AdminUser
+			if err := config.DB.Select("username", "role", "status").First(&admin, claims.AdminID).Error; err != nil {
+				// 账号已删除是预期的失效场景，不当作系统错误刷日志
+				if !errors.Is(err, gorm.ErrRecordNotFound) {
+					utils.LogError(err, "AuthMiddleware.loadAdmin")
+				}
+				utils.RespondError(ctx, types.CodeUnauthorized, "未授权")
+				ctx.Abort()
+				return
+			}
+			if admin.Status != 1 || !IsKnownAdminRole(admin.Role) {
+				utils.RespondError(ctx, types.CodeUnauthorized, "未授权")
+				ctx.Abort()
+				return
+			}
+			ctx.Set("username", admin.Username)
+			ctx.Set("role", NormalizeRole(admin.Role))
+		} else {
+			ctx.Set("username", claims.Username)
+			ctx.Set("role", claims.Role)
+		}
 		ctx.Next()
 	}
 }

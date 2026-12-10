@@ -1,8 +1,6 @@
 package middleware
 
 import (
-	"net/http"
-
 	"pet-community/types"
 	"pet-community/utils"
 
@@ -15,29 +13,6 @@ const (
 	RoleDataAdmin    = "data_admin"
 	RoleService      = "service"
 )
-
-var rolePermissions = map[string][]string{
-	RoleSuperAdmin: {
-		"admin:users:manage",
-		"admin:settings:manage",
-		"admin:logs:view",
-		"admin:content:audit",
-		"admin:data:view",
-		"admin:service:manage",
-	},
-	RoleContentAdmin: {
-		"admin:content:audit",
-		"admin:logs:view",
-	},
-	RoleDataAdmin: {
-		"admin:data:view",
-		"admin:logs:view",
-	},
-	RoleService: {
-		"admin:service:manage",
-		"admin:logs:view",
-	},
-}
 
 // NormalizeRole 遗留 role=admin 视同 super_admin
 func NormalizeRole(role string) string {
@@ -76,68 +51,18 @@ func RequireRole(allowedRoles ...string) gin.HandlerFunc {
 	}
 }
 
-func RequirePermission(permission string) gin.HandlerFunc {
-	return func(ctx *gin.Context) {
-		role, exists := ctx.Get("role")
-		if !exists {
-			ctx.JSON(http.StatusUnauthorized, types.ErrorResponse(types.CodeUnauthorized, "未授权"))
-			ctx.Abort()
-			return
-		}
-
-		userRole, ok := role.(string)
-		if !ok {
-			ctx.JSON(http.StatusForbidden, types.ErrorResponse(types.CodeForbidden, "角色信息无效"))
-			ctx.Abort()
-			return
-		}
-		userRole = NormalizeRole(userRole)
-
-		permissions, roleExists := rolePermissions[userRole]
-		if !roleExists {
-			ctx.JSON(http.StatusForbidden, types.ErrorResponse(types.CodeForbidden, "角色不存在"))
-			ctx.Abort()
-			return
-		}
-
-		for _, p := range permissions {
-			if p == permission {
-				ctx.Next()
-				return
-			}
-		}
-
-		ctx.JSON(http.StatusForbidden, types.ErrorResponse(types.CodePermissionDenied, "权限不足"))
-		ctx.Abort()
-	}
-}
-
-func HasPermission(role string, permission string) bool {
-	permissions, exists := rolePermissions[NormalizeRole(role)]
-	if !exists {
-		return false
-	}
-	for _, p := range permissions {
-		if p == permission {
-			return true
-		}
-	}
-	return false
-}
-
 func GetAllRoles() []string {
 	return []string{RoleSuperAdmin, RoleContentAdmin, RoleDataAdmin, RoleService}
 }
 
-func GetRoleName(role string) string {
-	roleNames := map[string]string{
-		RoleSuperAdmin:   "超级管理员",
-		RoleContentAdmin: "内容管理员",
-		RoleDataAdmin:    "数据管理员",
-		RoleService:      "客服管理员",
+// IsKnownAdminRole 判断角色是否属于后台白名单（含遗留的 admin）。
+// AuthMiddleware 借此拒绝前台用户 token：用户 token 只带 user_id，不带 role。
+func IsKnownAdminRole(role string) bool {
+	normalized := NormalizeRole(role)
+	for _, r := range GetAllRoles() {
+		if normalized == r {
+			return true
+		}
 	}
-	if name, ok := roleNames[role]; ok {
-		return name
-	}
-	return role
+	return false
 }

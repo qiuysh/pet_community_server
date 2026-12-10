@@ -8,7 +8,7 @@ import (
 )
 
 // AdminLogsController 各类日志的读操作:operation/activity/login/behavior/security/export。
-// RBAC: 所有已登录 admin 可见(读接口无需区分 role,rolePermissions 全部 logs:view)。
+// RBAC 由 router/admin_routes.go 按域挂载:日志读 super/data/service,导出仅 super/data。
 type AdminLogsController struct {
 	adminService *service.AdminLogService
 	authService  *service.AdminAuthService

@@ -38,10 +38,20 @@ func RegisterAdminRoutes(router *gin.Engine, ac AdminControllers) {
 	// ===== 受保护基类: 所有 admin 必须先过 AuthMiddleware(认证) =====
 	protected := router.Group("/api/v1/admin")
 	protected.Use(middleware.AuthMiddleware())
+	// 「全部角色」白名单复用：与 AuthMiddleware 的身份校验形成纵深，
+	// 避免所有角色可读的路由漏挂 RequireRole。
+	allAdminRoles := []string{
+		middleware.RoleSuperAdmin, middleware.RoleContentAdmin,
+		middleware.RoleDataAdmin, middleware.RoleService,
+	}
 	{
 		// ===== 运营驾驶舱: 全部角色（Ad5；service 侧重待办） =====
-		protected.GET("/dashboard/overview", ac.Dashboard.GetDashboardOverview)
-		protected.GET("/dashboard/todo", ac.Dashboard.GetTodoAggregate)
+		adminDashboard := protected.Group("")
+		adminDashboard.Use(middleware.RequireRole(allAdminRoles...))
+		{
+			adminDashboard.GET("/dashboard/overview", ac.Dashboard.GetDashboardOverview)
+			adminDashboard.GET("/dashboard/todo", ac.Dashboard.GetTodoAggregate)
+		}
 
 		// ===== 日志只读: super_admin | data_admin | service（Ad8；content_admin 不可见） =====
 		adminLogsRead := protected.Group("")
@@ -191,8 +201,12 @@ func RegisterAdminRoutes(router *gin.Engine, ac AdminControllers) {
 			adminAdPositions.DELETE("/ad-positions/:id", ac.Ad.DeleteAdPosition)
 		}
 		// 广告位查询: 所有 admin 可看
-		protected.GET("/ad-positions", ac.Ad.ListAdPositions)
-		protected.GET("/ad-positions/:id", ac.Ad.GetAdPosition)
+		adminAdReads := protected.Group("")
+		adminAdReads.Use(middleware.RequireRole(allAdminRoles...))
+		{
+			adminAdReads.GET("/ad-positions", ac.Ad.ListAdPositions)
+			adminAdReads.GET("/ad-positions/:id", ac.Ad.GetAdPosition)
+		}
 
 		// ===== 广告 CRUD + 审核: super_admin | content_admin =====
 		adminAds := protected.Group("")
@@ -204,10 +218,10 @@ func RegisterAdminRoutes(router *gin.Engine, ac AdminControllers) {
 			adminAds.POST("/ads/review", ac.Ad.ReviewAd)
 		}
 		// 广告查询 + 统计 + view/click: 所有 admin 可访问
-		protected.GET("/ads", ac.Ad.ListAds)
-		protected.GET("/ads/:id", ac.Ad.GetAd)
-		protected.POST("/ads/:id/view", ac.Ad.IncrementAdView)
-		protected.POST("/ads/:id/click", ac.Ad.IncrementAdClick)
-		protected.GET("/ads/stats", ac.Ad.GetAdStats)
+		adminAdReads.GET("/ads", ac.Ad.ListAds)
+		adminAdReads.GET("/ads/:id", ac.Ad.GetAd)
+		adminAdReads.POST("/ads/:id/view", ac.Ad.IncrementAdView)
+		adminAdReads.POST("/ads/:id/click", ac.Ad.IncrementAdClick)
+		adminAdReads.GET("/ads/stats", ac.Ad.GetAdStats)
 	}
 }

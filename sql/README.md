@@ -15,7 +15,8 @@ sql/
     ├── 20260724100000_seed_dev_data.sql               # 开发/E2E 测试种子（Phase1/2/5）
     ├── 20261105000000_schema_fix_through_20261105.sql # 结构合集：2026-10-19 ~ 11-05（已执行，见下方）
     ├── 20261110120000_schema_fix_20261110.sql         # 结构合集：2026-11-06 ~ 11-10（见下方）
-    └── 20261111170000_schema_fix_20261111.sql         # 结构合集：2026-11-11（3 份收口，见下方）
+    ├── 20261111170000_schema_fix_20261111.sql         # 结构合集：2026-11-11（3 份收口，见下方）
+    └── 20261210153000_admin_users_role_default.sql     # admin_users.role 默认值归一为 content_admin
 ```
 
 ## 新库初始化
@@ -48,6 +49,9 @@ mysql -u root -p pet_community < server/sql/incremental/20261110120000_schema_fi
 
 # 若尚未跑过 2026-11-11 批次（或对应旧分文件），执行：
 mysql -u root -p pet_community < server/sql/incremental/20261111170000_schema_fix_20261111.sql
+
+# 若 admin_users.role 默认值仍是遗留的 'admin'（新库无需），执行：
+mysql -u root -p pet_community < server/sql/incremental/20261210153000_admin_users_role_default.sql
 ```
 
 开发种子仅开发/E2E 需要，生产不跑。
