@@ -3,9 +3,12 @@ package cache
 import "fmt"
 
 const (
-	codeTTLSeconds   = 5 * 60
-	sendMinuteLimit  = 1
-	sendHourLimit    = 10
+	codeTTLSeconds  = 5 * 60
+	sendMinuteLimit = 1
+	sendHourLimit   = 10
+	// 前台用户登录锁定策略：5 次失败锁 30 分钟。
+	// 与后台管理员的 admin_auth_service.go maxLoginFailures/loginLockDuration 属不同域，
+	// 值当前对齐；改动任一处都需同步评估另一处，不合并常量以免跨域误伤。
 	loginFailLimit   = 5
 	loginLockSeconds = 30 * 60
 	sessionTVTTL     = 24 * 60 * 60

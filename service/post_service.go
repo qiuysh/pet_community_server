@@ -16,6 +16,9 @@ import (
 	"gorm.io/gorm"
 )
 
+// MaxScheduleDays 定时发布最大延迟天数，前端 constants/limits.ts 的 MAX_SCHEDULE_DAYS 须与此一致。
+const MaxScheduleDays = 7
+
 type PostService struct {
 	postRepo            *repository.PostRepository
 	likeRepo            *repository.LikeRepository
@@ -83,7 +86,7 @@ func parsePublishAt(raw string, requireFuture bool) (*time.Time, error) {
 	if requireFuture && pt.Before(now) {
 		return nil, errors.New("定时发布时间不能早于当前时间")
 	}
-	if pt.After(now.Add(7 * 24 * time.Hour)) {
+	if pt.After(now.Add(time.Duration(MaxScheduleDays) * 24 * time.Hour)) {
 		return nil, errors.New("定时发布时间最多延迟7天")
 	}
 	return &pt, nil

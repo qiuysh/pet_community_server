@@ -31,6 +31,9 @@ func NewAdminAuthService(adminRepo *repository.AdminRepository) *AdminAuthServic
 	return &AdminAuthService{adminRepo: adminRepo}
 }
 
+// 后台管理员登录锁定策略：5 次失败锁 30 分钟。
+// 与前台用户的 cache/keys.go loginFailLimit/loginLockSeconds 属不同域，
+// 值当前对齐；改动任一处都需同步评估另一处，不合并常量以免跨域误伤。
 const maxLoginFailures = 5
 const loginLockDuration = 30 * time.Minute
 

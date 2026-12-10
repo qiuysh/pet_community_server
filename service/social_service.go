@@ -12,6 +12,9 @@ import (
 	"pet-community/utils"
 )
 
+// MessageRecallWindow 私信可撤回时间窗，前端 constants/limits.ts 的 MESSAGE_RECALL_WINDOW_MS 须与此一致。
+const MessageRecallWindow = 2 * time.Minute
+
 type BlockService struct {
 	blockRepo  *repository.BlockRepository
 	userRepo   *repository.UserRepository
@@ -328,7 +331,7 @@ func (s *MessageService) RecallMessage(messageID, userID uint) error {
 		return errors.New("只能撤回自己发送的消息")
 	}
 
-	if time.Since(message.CreatedAt) > 2*time.Minute {
+	if time.Since(message.CreatedAt) > MessageRecallWindow {
 		return errors.New("消息已超过撤回时限")
 	}
 

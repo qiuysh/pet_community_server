@@ -14,9 +14,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// 私信文本长度上限（字符数）
-const maxMessageTextRunes = 500
-
 type BlockController struct {
 	blockService *service.BlockService
 }
@@ -153,7 +150,7 @@ func (c *MessageController) SendMessage(ctx *gin.Context) {
 		return
 	}
 
-	if utf8.RuneCountInString(content) > maxMessageTextRunes {
+	if utf8.RuneCountInString(content) > service.MaxMessageContentRunes {
 		utils.RespondError(ctx, types.CodeParamError, "消息内容不能超过500字")
 		return
 	}
